@@ -1,0 +1,85 @@
+# Hunter Ready
+
+**For World of Warcraft: Forever.** Out of combat, Hunter Ready checks what your Hunter needs before a pull and shows a small reminder with one-click fixes.
+
+## What it checks
+
+- **Aspect**: no aspect at all, or Aspect of the Cheetah / Aspect of the Pack still on (you get dazed when hit). One click casts Aspect of the Hawk.
+- **Pet**: no pet out or pet dead. Buttons to call or revive it.
+- **Pet happiness**: content (100% damage) or unhappy (75% damage) instead of happy (125%). One click feeds it with food from your bags that it likes.
+- **Pet health**: pet below 70% health. One click casts Mend Pet.
+- **Ammo**: no ammo equipped, out of ammo, or below your limit (200 by default). If you have ammo in your bags but none equipped, one click equips it.
+- **Hunter's Mark**: your elite or boss target is not marked. One click marks it.
+- **Trueshot Aura**: if you know it and it is not active.
+
+## How it behaves
+
+- The reminder only shows when something is missing, and only out of combat. It hides itself as soon as combat starts.
+- The aspect check only runs when an enemy is targeted, inside a dungeon or raid, or during a ready check, so you can travel with Cheetah in peace.
+- During a ready check, the reminder shows every check for a few seconds, even when everything is fine.
+- Hidden while you are mounted, on a flight path, dead or in a vehicle.
+- Everything is optional in the Options tab: each check, the ammo limit, the sound, the chat message, and the lock.
+- **Sound volume** from 0 to 100% with a Test button, in the Options tab and in the game menu: Options > AddOns > Hunter Ready. The chime is the addon's own sound, so its volume does not change other game sounds.
+- When the game hides some data (Forever uses Midnight's addon restrictions), the check is skipped instead of guessing.
+- Spell names come from the game, so they appear in your client's language. The interface is in English and French.
+
+## Commands
+
+- `/hready` or `/chasseur`: show or hide the window (status and options)
+- `/hready check`: show the reminder now
+- `/hready reset`: move the windows back to their default position
+- `/hready help`: list the commands
+
+You can also open it from the addon button next to the minimap.
+
+## Install
+
+Copy the `HunterReady` folder into `World of Warcraft\_forever_\Interface\AddOns`, then restart the game.
+
+## License
+
+MIT. Made by Aipickk.
+
+---
+
+# Chasseur prêt
+
+**Pour World of Warcraft: Forever.** Hors combat, Chasseur prêt vérifie ce dont ton Chasseur a besoin avant d'engager un combat, et affiche un petit rappel avec des corrections en un clic.
+
+## Ce qu'il vérifie
+
+- **Aspect** : aucun aspect actif, ou Aspect du guépard / Aspect de la meute encore actif (tu es hébété si on te frappe). Un clic lance l'Aspect du faucon.
+- **Familier** : aucun familier invoqué, ou familier mort. Des boutons pour l'appeler ou le ranimer.
+- **Humeur du familier** : satisfait (100 % de dégâts) ou mécontent (75 % de dégâts) au lieu d'heureux (125 %). Un clic le nourrit avec une nourriture de tes sacs qu'il aime.
+- **Vie du familier** : familier sous 70 % de vie. Un clic lance Guérison du familier.
+- **Munitions** : aucune munition équipée, plus de munitions, ou moins que ta limite (200 par défaut). Si tu as des munitions dans tes sacs mais aucune équipée, un clic les équipe.
+- **Marque du chasseur** : ta cible élite ou boss n'est pas marquée. Un clic la marque.
+- **Aura de précision** : si tu la connais et qu'elle n'est pas active.
+
+## Comment il se comporte
+
+- Le rappel n'apparaît que s'il manque quelque chose, et seulement hors combat. Il se cache dès que le combat commence.
+- L'aspect n'est vérifié que si un ennemi est ciblé, en donjon ou en raid, ou pendant un appel « prêt ». Tu peux donc voyager en Guépard tranquillement.
+- Pendant un appel « prêt », le rappel montre toutes les vérifications pendant quelques secondes, même quand tout va bien.
+- Caché quand tu es sur ta monture, en vol, mort ou dans un véhicule.
+- Tout est réglable dans l'onglet « Réglages » : chaque vérification, la limite de munitions, le son, le message dans le chat et le verrouillage.
+- **Volume du son** de 0 à 100 % avec un bouton Tester, dans l'onglet « Réglages » et dans le menu du jeu : Options > AddOns > Chasseur prêt. Le carillon est le son propre de l'addon : changer son volume ne touche pas aux autres sons du jeu.
+- Quand le jeu cache certaines données (Forever applique les restrictions d'addons de Midnight), la vérification est ignorée au lieu de deviner.
+- Les noms des sorts viennent du jeu, dans la langue de ton client. L'interface est en français et en anglais.
+
+## Commandes
+
+- `/chasseur` ou `/hready` : afficher ou cacher la fenêtre (état et réglages)
+- `/chasseur verif` : afficher le rappel tout de suite
+- `/chasseur reset` : replacer les fenêtres à leur position par défaut
+- `/chasseur aide` : lister les commandes
+
+Tu peux aussi l'ouvrir depuis le bouton des addons à côté de la minicarte.
+
+## Installation
+
+Copie le dossier `HunterReady` dans `World of Warcraft\_forever_\Interface\AddOns`, puis relance le jeu.
+
+## Licence
+
+MIT. Créé par Aipickk.
