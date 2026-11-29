@@ -7,6 +7,7 @@ local L = ns.L
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local LOGO = "Interface\\AddOns\\HunterReady\\Media\\Logo"
+ns.OPTIONS = { logo = LOGO, angle = 235, skipPage = true, enabled = function() return ns.isHunter end }
 local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
 
 -- Forest palette with the Hunter class green.
@@ -337,7 +338,7 @@ end
 -- Main window: status and options
 ----------------------------------------------------------------------
 
-local WIDTH, HEIGHT = 380, 600
+local WIDTH, HEIGHT = 380, 630
 local PAD = 14
 local INNER = WIDTH - PAD * 2
 local frame
@@ -504,6 +505,16 @@ local function StepVolume(dir)
     ns.db.volume = math.min(100, math.max(0, ns.db.volume + dir * 10))
 end
 
+local function MinimapShown()
+    return not (ns.db.minimap and ns.db.minimap.hide)
+end
+
+local function SetMinimapShown(v)
+    if ns.SetMinimapButtonShown then
+        ns.SetMinimapButtonShown(v)
+    end
+end
+
 local TEST_SOUND = { label = L["OPT_VOLUME_TEST"], onClick = function() ns.PlayAlert(true) end }
 
 local function BuildOptions(parent)
@@ -520,6 +531,7 @@ local function BuildOptions(parent)
             chat = "OPT_CHAT", locked = "OPT_LOCK" })[opt]
         y = Toggle(parent, y, L[label], function() return ns.db[opt] end, function(v) ns.db[opt] = v end)
     end
+    y = Toggle(parent, y, L["MINIMAP_SHOW"], MinimapShown, SetMinimapShown)
 
     y = Stepper(parent, y - 4, L["OPT_VOLUME"], VolumeText, StepVolume, nil, TEST_SOUND)
     y = Stepper(parent, y, L["OPT_AMMO_LIMIT"], function() return tostring(ns.db.ammoLimit) end,
@@ -671,6 +683,7 @@ function ns.RegisterSettings()
     local y = Section(body, L["OPT_SOUND_SECTION"], 0)
     y = Toggle(body, y, L["OPT_SOUND"], function() return ns.db.sound end, function(v) ns.db.sound = v end, width)
     y = Stepper(body, y, L["OPT_VOLUME"], VolumeText, StepVolume, width, TEST_SOUND)
+    y = Toggle(body, y, L["MINIMAP_SHOW"], MinimapShown, SetMinimapShown, width)
     local hint = Text(body, "GameFontHighlightSmall", C.muted, width)
     hint:SetPoint("TOPLEFT", 0, y - 2)
     hint:SetText(L["OPT_VOLUME_HINT"])
@@ -688,6 +701,9 @@ function ns.RegisterSettings()
     local category = Settings.RegisterCanvasLayoutCategory(p, L["TITLE"])
     Settings.RegisterAddOnCategory(category)
     settingsCategory = category
+    if ns.SetSettingsCategory then
+        ns.SetSettingsCategory(category)
+    end
 end
 
 ----------------------------------------------------------------------

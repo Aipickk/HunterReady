@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+
+- Minimap button: left click opens or closes the window, right click opens the settings, drag it to move it around the minimap.
+- Option to hide the minimap button, and new command `/hready minimap`.
+
 ## 1.1.0
 
 - Sound volume setting (0 to 100%, steps of 10) with a Test button.
@@ -17,6 +22,11 @@
 ---
 
 # Journal des modifications
+
+## 1.2.0
+
+- Bouton autour de la minicarte : clic gauche pour ouvrir ou fermer la fenêtre, clic droit pour les réglages, glisser pour le déplacer.
+- Option pour cacher le bouton de la minicarte, et nouvelle commande `/chasseur minicarte`.
 
 ## 1.1.0
 

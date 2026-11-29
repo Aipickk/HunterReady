@@ -700,6 +700,9 @@ local function HandleSlash(msg)
     elseif msg == "reset" then
         ns.ResetPositions()
         Print(L["RESET_DONE"])
+    elseif msg == "minimap" or msg == "minicarte" then
+        local m = ns.db.minimap or {}
+        ns.SetMinimapButtonShown(m.hide == true)
     elseif msg == "help" or msg == "aide" then
         Print(L["HELP"])
     else

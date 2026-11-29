@@ -36,9 +36,16 @@ You can also open it from the addon button next to the minimap.
 
 Copy the `HunterReady` folder into `World of Warcraft\_forever_\Interface\AddOns`, then restart the game.
 
+## Minimap button and settings
+
+- A button sits around the minimap: left click opens or closes the window, right click opens the settings, and you can drag it around the minimap.
+- Hunter Ready has its own page in the game menu: Options > AddOns > Hunter Ready.
+- To hide or show the minimap button: the checkbox on that page, or `/hready minimap`.
+
 ## License
 
 MIT. Made by Aipickk.
+
 
 ---
 
@@ -79,6 +86,12 @@ Tu peux aussi l'ouvrir depuis le bouton des addons à côté de la minicarte.
 ## Installation
 
 Copie le dossier `HunterReady` dans `World of Warcraft\_forever_\Interface\AddOns`, puis relance le jeu.
+
+## Bouton de la minicarte et réglages
+
+- Un bouton se trouve autour de la minicarte : clic gauche pour ouvrir ou fermer la fenêtre, clic droit pour les réglages, et tu peux le faire glisser autour de la minicarte.
+- Chasseur prêt a sa propre page dans le menu du jeu : Options > AddOns > Chasseur prêt.
+- Pour cacher ou afficher le bouton de la minicarte : la case de cette page, ou `/chasseur minicarte`.
 
 ## Licence
 
