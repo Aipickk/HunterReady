@@ -377,10 +377,139 @@ end
 local function ShowTab(name)
     ns.db.tab = name
     SetSelected(ui.tabStatus, name == "status")
+    SetSelected(ui.tabPets, name == "pets")
     SetSelected(ui.tabOptions, name == "options")
     ui.status:SetShown(name == "status")
+    ui.pets:SetShown(name == "pets")
     ui.options:SetShown(name == "options")
     ns.UpdateWindow()
+end
+
+----------------------------------------------------------------------
+-- Pets tab
+----------------------------------------------------------------------
+
+local GREEN_HEX, MUTED_HEX = "ffabd473", "ff9eae99"
+
+local function Colored(hex, text)
+    return "|c" .. hex .. text .. "|r"
+end
+
+local function SetContext(key)
+    ns.db.petContext = key
+    for k, b in pairs(ui.petContext) do
+        SetSelected(b, k == key)
+    end
+    ns.UpdatePets()
+end
+
+local function BuildPets(parent)
+    ui.petContext = {}
+    local third = (INNER - 12) / 3
+    local keys = { "leveling", "dungeon", "pvp" }
+    local labels = { L["PETS_LEVELING"], L["PETS_DUNGEON"], L["PETS_PVP"] }
+    for i, key in ipairs(keys) do
+        local b = FlatButton(parent, third, 22, labels[i])
+        b:SetPoint("TOPLEFT", (i - 1) * (third + 6), 0)
+        b:SetScript("OnClick", function() SetContext(key) end)
+        ui.petContext[key] = b
+    end
+
+    local scroll = CreateFrame("ScrollFrame", nil, parent)
+    scroll:SetPoint("TOPLEFT", 0, -30)
+    scroll:SetPoint("BOTTOMRIGHT", 0, 16)
+    scroll:EnableMouseWheel(true)
+    local child = CreateFrame("Frame", nil, scroll)
+    child:SetSize(INNER, 10)
+    scroll:SetScrollChild(child)
+    scroll:SetScript("OnMouseWheel", function(self, delta)
+        local max = math.max(0, child:GetHeight() - self:GetHeight())
+        self:SetVerticalScroll(math.max(0, math.min(max, self:GetVerticalScroll() - delta * 40)))
+    end)
+    ui.petScroll, ui.petChild = scroll, child
+
+    ui.petText = Text(child, "GameFontHighlightSmall", C.text, INNER - 4)
+    ui.petText:SetPoint("TOPLEFT", 2, 0)
+    ui.petText:SetSpacing(2)
+
+    local source = Text(parent, "GameFontDisableSmall", C.muted, INNER)
+    source:SetPoint("BOTTOMLEFT", 0, 0)
+    source:SetText(L["PETS_SOURCE"])
+end
+
+function ns.UpdatePets()
+    if not ui.petText or not ui.pets:IsShown() then
+        return
+    end
+    local context = ns.db.petContext or ((UnitLevel("player") or 1) >= 60 and "dungeon" or "leveling")
+    for k, b in pairs(ui.petContext) do
+        SetSelected(b, k == context)
+    end
+    local playerLevel = UnitLevel("player") or 1
+    local picks = ns.PET_PICKS[context]
+    local lines = {}
+
+    if context == "dungeon" and ns.HasLoneWolf() then
+        lines[#lines + 1] = Colored("ffffb340", L["PETS_LONEWOLF"])
+        lines[#lines + 1] = " "
+    end
+
+    -- Current pet
+    local family, petLevel, familyName = ns.CurrentPet()
+    if not petLevel then
+        lines[#lines + 1] = L["PETS_NO_PET"]
+    elseif not family then
+        lines[#lines + 1] = string.format(L["PETS_CURRENT_UNKNOWN"], familyName or "?", petLevel)
+    else
+        local good = false
+        for _, f in ipairs(picks) do
+            if f == family then
+                good = true
+            end
+        end
+        if good then
+            lines[#lines + 1] = string.format(L["PETS_CURRENT_GOOD"], ns.PetFamilyName(family), petLevel)
+        else
+            lines[#lines + 1] = string.format(L["PETS_CURRENT_OTHER"], ns.PetFamilyName(family), petLevel,
+                ns.PetFamilyName(picks[1]))
+        end
+    end
+    lines[#lines + 1] = " "
+
+    -- Best families and where to tame them
+    lines[#lines + 1] = Colored(GREEN_HEX, L["PETS_BEST_TITLE"])
+    for i, f in ipairs(picks) do
+        lines[#lines + 1] = Colored(GREEN_HEX, i .. ". " .. ns.PetFamilyName(f)) .. " - " .. (L["PETS_NOTE_" .. f] or "")
+        lines[#lines + 1] = Colored(MUTED_HEX, string.format(L["PETS_DIET"], ns.PetDietText(f)))
+        local beasts = ns.TameableBeasts(f, playerLevel, 2)
+        if #beasts == 0 then
+            lines[#lines + 1] = Colored(MUTED_HEX, L["PETS_NONE_YET"])
+        else
+            lines[#lines + 1] = Colored(MUTED_HEX, L["PETS_WHERE"])
+            for _, b in ipairs(beasts) do
+                lines[#lines + 1] = "- " .. ns.BeastText(b)
+            end
+        end
+        lines[#lines + 1] = " "
+    end
+
+    -- Abilities for the current pet (or the first pick when there is none)
+    local planFamily = family or picks[1]
+    local planLevel = petLevel or playerLevel
+    lines[#lines + 1] = Colored(GREEN_HEX, string.format(L["PETS_TEACH_TITLE"], ns.PetFamilyName(planFamily), planLevel))
+    for _, a in ipairs(ns.AbilityPlan(planFamily, planLevel, playerLevel)) do
+        local name = (C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(a.spell))
+            or (GetSpellInfo and GetSpellInfo(a.spell)) or ("#" .. a.spell)
+        if a.beast then
+            lines[#lines + 1] = "- " .. string.format(L["PETS_TEACH_LINE"], name, a.rank, ns.BeastText(a.beast))
+        else
+            lines[#lines + 1] = "- " .. string.format(L["PETS_TEACH_NONE"], name, a.rank)
+        end
+    end
+    lines[#lines + 1] = Colored(MUTED_HEX, L["PETS_TRAINER"])
+
+    ui.petText:SetText(table.concat(lines, "\n"))
+    ui.petChild:SetHeight(ui.petText:GetStringHeight() + 8)
 end
 
 local function BuildStatus(parent)
@@ -570,11 +699,14 @@ local function BuildWindow()
 
     BuildHeader()
 
-    local half = (INNER - 6) / 2
-    ui.tabStatus = FlatButton(frame, half, 26, L["TAB_STATUS"])
+    local third = (INNER - 12) / 3
+    ui.tabStatus = FlatButton(frame, third, 26, L["TAB_STATUS"])
     ui.tabStatus:SetPoint("TOPLEFT", PAD, -72)
     ui.tabStatus:SetScript("OnClick", function() ShowTab("status") end)
-    ui.tabOptions = FlatButton(frame, half, 26, L["TAB_OPTIONS"])
+    ui.tabPets = FlatButton(frame, third, 26, L["TAB_PETS"])
+    ui.tabPets:SetPoint("TOP", frame, "TOP", 0, -72)
+    ui.tabPets:SetScript("OnClick", function() ShowTab("pets") end)
+    ui.tabOptions = FlatButton(frame, third, 26, L["TAB_OPTIONS"])
     ui.tabOptions:SetPoint("TOPRIGHT", -PAD, -72)
     ui.tabOptions:SetScript("OnClick", function() ShowTab("options") end)
 
@@ -582,6 +714,12 @@ local function BuildWindow()
     ui.status:SetPoint("TOPLEFT", PAD, -110)
     ui.status:SetPoint("BOTTOMRIGHT", -PAD, PAD)
     BuildStatus(ui.status)
+
+    ui.pets = CreateFrame("Frame", nil, frame)
+    ui.pets:SetPoint("TOPLEFT", PAD, -110)
+    ui.pets:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+    BuildPets(ui.pets)
+    ui.pets:Hide()
 
     ui.options = CreateFrame("Frame", nil, frame)
     ui.options:SetPoint("TOPLEFT", PAD, -110)
@@ -605,6 +743,11 @@ function ns.UpdateWindow()
     ui.notHunter:SetShown(not hunter)
     if not hunter then
         ui.status:Hide()
+        ui.pets:Hide()
+        return
+    end
+    if ns.db.tab == "pets" then
+        ns.UpdatePets()
         return
     end
     if ns.db.tab ~= "options" then
@@ -637,7 +780,8 @@ function ns.ToggleWindow()
         return
     end
     frame:Show()
-    ShowTab(ns.db.tab == "options" and "options" or "status")
+    local tab = ns.db.tab
+    ShowTab((tab == "options" or tab == "pets") and tab or "status")
 end
 
 function ns.ResetPositions()

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0
+
+- New **Pets** tab: best pet families for leveling, dungeons and PvP (Wowhead's Best Hunter Pets guide for WoW Forever), what they eat, and the two best beasts you can tame at your level with zone, level, rare/elite and attack speed.
+- Your current pet's family and level, and whether a better family exists for what you are doing.
+- Abilities to teach your pet: best rank for its level and a beast you can tame now to learn it from.
+- Lone Wolf reminder in the Dungeons view.
+
 ## 1.2.0
 
 - Minimap button: left click opens or closes the window, right click opens the settings, drag it to move it around the minimap.
@@ -22,6 +29,13 @@
 ---
 
 # Journal des modifications
+
+## 1.3.0
+
+- Nouvel onglet **Familiers** : meilleures familles pour la montée en niveau, les donjons et le JcJ (guide « Best Hunter Pets » de Wowhead pour WoW Forever), ce qu'elles mangent, et les deux meilleures bêtes à apprivoiser à ton niveau avec zone, niveau, rare/élite et vitesse d'attaque.
+- Famille et niveau de ton familier actuel, et s'il existe une meilleure famille pour ce que tu fais.
+- Techniques à apprendre à ton familier : meilleur rang pour son niveau et une bête à apprivoiser maintenant pour l'apprendre.
+- Rappel Loup solitaire dans la vue Donjons.
 
 ## 1.2.0
 

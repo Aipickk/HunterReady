@@ -12,6 +12,15 @@
 - **Hunter's Mark**: your elite or boss target is not marked. One click marks it.
 - **Trueshot Aura**: if you know it and it is not active.
 
+## Pets tab
+
+- Best pet families for **leveling**, **dungeons** and **PvP**, from Wowhead's Best Hunter Pets guide for WoW Forever: Cat and Raptor deal the most damage, Carrion Bird has Demoralizing Screech, Spider has Web for PvP.
+- For each one: what it eats, and the two best beasts you can tame at your level, with their zone, level, rare or elite, and fast attack speed.
+- Your current pet: its family and level, and whether a better family exists for what you are doing.
+- Abilities to teach your pet at its level (Claw, Bite, Dash, Prowl, Savage Rend...): the best rank it can learn and a beast you can tame now to learn it from. The rest (Growl, Natural Armor, Great Stamina, resistances) comes from the pet trainer.
+- With the Lone Wolf talent, the Dungeons view reminds you to dismiss your pet for 20% more damage.
+- Data from Wowhead's WoW Forever Hunter Pets tool (701 tameable beasts).
+
 ## How it behaves
 
 - The reminder only shows when something is missing, and only out of combat. It hides itself as soon as combat starts.
@@ -25,7 +34,7 @@
 
 ## Commands
 
-- `/hready` or `/chasseur`: show or hide the window (status and options)
+- `/hready` or `/chasseur`: show or hide the window (status, pets and options)
 - `/hready check`: show the reminder now
 - `/hready reset`: move the windows back to their default position
 - `/hready help`: list the commands
@@ -63,6 +72,15 @@ MIT. Made by Aipickk.
 - **Marque du chasseur** : ta cible élite ou boss n'est pas marquée. Un clic la marque.
 - **Aura de précision** : si tu la connais et qu'elle n'est pas active.
 
+## Onglet Familiers
+
+- Les meilleures familles de familiers pour la **montée en niveau**, les **donjons** et le **JcJ**, d'après le guide « Best Hunter Pets » de Wowhead pour WoW Forever : le Félin et le Raptor font le plus de dégâts, le Charognard a Hurlement démoralisant, l'Araignée a Toile pour le JcJ.
+- Pour chacune : ce qu'elle mange, et les deux meilleures bêtes que tu peux apprivoiser à ton niveau, avec leur zone, leur niveau, si elles sont rares ou élites, et leur vitesse d'attaque rapide.
+- Ton familier actuel : sa famille et son niveau, et s'il existe une meilleure famille pour ce que tu fais.
+- Les techniques à apprendre à ton familier à son niveau (Griffe, Morsure, Célérité, Rôder, Pourfendeur sauvage…) : le meilleur rang qu'il peut apprendre et une bête à apprivoiser maintenant pour l'apprendre. Le reste (Grondement, Armure naturelle, Endurance supérieure, résistances) s'apprend chez le maître des familiers.
+- Avec le talent Loup solitaire, la vue Donjons te rappelle de renvoyer ton familier pour faire 20 % de dégâts en plus.
+- Données de l'outil Hunter Pets de Wowhead pour WoW Forever (701 bêtes apprivoisables).
+
 ## Comment il se comporte
 
 - Le rappel n'apparaît que s'il manque quelque chose, et seulement hors combat. Il se cache dès que le combat commence.
@@ -76,7 +94,7 @@ MIT. Made by Aipickk.
 
 ## Commandes
 
-- `/chasseur` ou `/hready` : afficher ou cacher la fenêtre (état et réglages)
+- `/chasseur` ou `/hready` : afficher ou cacher la fenêtre (état, familiers et réglages)
 - `/chasseur verif` : afficher le rappel tout de suite
 - `/chasseur reset` : replacer les fenêtres à leur position par défaut
 - `/chasseur aide` : lister les commandes
