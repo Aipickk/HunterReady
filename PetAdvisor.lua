@@ -178,15 +178,33 @@ function ns.BeastText(b)
         details[#details + 1] = L["PETS_ELITE"]
     end
     if b[6] and b[6] < 2000 then
-        details[#details + 1] = string.format(L["PETS_FAST"], b[6] / 1000)
+        local fast = string.format(L["PETS_FAST"], b[6] / 1000)
+        if rawget(L, "DECIMAL") then
+            fast = fast:gsub("(%d)%.(%d)", "%1" .. L["DECIMAL"] .. "%2")
+        end
+        details[#details + 1] = fast
     end
     return string.format("%s (%s)", b[9], table.concat(details, ", "))
 end
 
+-- Some zone names come from the game as "Name (English name)": keep
+-- the player's language only.
 function ns.ZoneName(areaID)
     local info = C_Map and C_Map.GetAreaInfo and C_Map.GetAreaInfo(areaID)
     if type(info) == "table" then
         info = info.name
+    end
+    if type(info) == "string" then
+        local locale = GetLocale and GetLocale() or "enUS"
+        if locale ~= "enUS" and locale ~= "enGB" then
+            local base, inner = info:match("^(.-)%s*%(([%a%s'%-]+)%)$")
+            if base and base ~= "" and inner and not inner:find("[\128-\255]") then
+                info = base
+            end
+        end
+        if locale == "frFR" and info == "Thunder Bluff" then
+            info = "Les Pitons-du-Tonnerre"
+        end
     end
     return info
 end

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.1
+
+- State page: taller tiles, so their second line no longer runs out of the tile; in French the "Pet happiness" and "Hunter's Mark" tiles get short names ("Humeur", "Marque") so they are no longer cut.
+- Pets tab: zone names without the English name in brackets, decimal comma in French ("attaque 1,5 s"), and a shorter source line.
+- French: numbers and their % sign stay on the same line.
+
 ## 1.5.0
 
 - New layout: the tabs are three round buttons in the header.
@@ -40,6 +46,12 @@
 ---
 
 # Journal des modifications
+
+## 1.5.1
+
+- Page État : tuiles plus hautes, leur deuxième ligne ne dépasse plus ; les tuiles « Humeur du familier » et « Marque du chasseur » prennent des noms courts (« Humeur », « Marque ») pour ne plus être coupées.
+- Onglet Familiers : noms de zone sans le nom anglais entre parenthèses, virgule décimale (« attaque 1,5 s ») et ligne de source plus courte.
+- Les nombres et leur signe % restent sur la même ligne.
 
 ## 1.5.0
 

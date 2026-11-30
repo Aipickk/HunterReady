@@ -612,7 +612,7 @@ end
 
 local TILE_GAP = 8
 local TILE_W = (INNER - 4 - TILE_GAP) / 2
-local TILE_H = 64
+local TILE_H = 74
 
 local function BuildStatus(parent)
     -- Summary between two gold lines.
@@ -650,7 +650,8 @@ local function BuildStatus(parent)
         card.title = Text(card, "GameFontNormalSmall", C.green)
         card.title:SetPoint("LEFT", card.icon, "RIGHT", 6, 0)
         card.title:SetPoint("RIGHT", card, "RIGHT", -8, 0)
-        card.title:SetText(L[ns.CHECK_LABEL[key]])
+        -- A shorter name when the full one doesn't fit on a tile.
+        card.title:SetText(rawget(L, "TILE_" .. key) or L[ns.CHECK_LABEL[key]])
         card.dot = Shape(card, "Disc", 8, C.muted)
         card.dot:SetPoint("TOPLEFT", card.icon, "BOTTOMLEFT", 1, -9)
         card.state = Text(card, "GameFontHighlightSmall", C.muted)
