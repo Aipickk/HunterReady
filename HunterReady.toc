@@ -4,7 +4,7 @@
 ## Notes: Out of combat, shows what your Hunter is missing (aspect, pet, ammo) and fixes it in one click.
 ## Notes-frFR: Hors combat, montre ce qui manque à ton Chasseur (aspect, familier, munitions) et le corrige en un clic.
 ## Author: Aipickk
-## Version: 1.4.0
+## Version: 1.5.0
 ## Category: Class
 ## Category-frFR: Classe
 ## IconTexture: Interface\AddOns\HunterReady\Media\Logo

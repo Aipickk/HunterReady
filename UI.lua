@@ -351,45 +351,142 @@ local INNER = WIDTH - PAD * 2
 local frame
 local ui = {}
 
-local function BuildHeader()
-    local head = Box(frame, C.header)
-    head:SetPoint("TOPLEFT", 1, -1)
-    head:SetPoint("TOPRIGHT", -1, -1)
-    head:SetHeight(60)
+local SHAPES = "Interface\\AddOns\\HunterReady\\Media\\Shapes\\"
+local HEADER = 60
+local TAB_ICONS = {
+    status = "Interface\\Icons\\Ability_Hunter_SniperShot",
+    pets = "Interface\\Icons\\Ability_Hunter_BeastCall",
+    options = "Interface\\Icons\\INV_Misc_Gear_01",
+}
+local TAB_LABELS = { status = "TAB_STATUS", pets = "TAB_PETS", options = "TAB_OPTIONS" }
 
-    local logo = head:CreateTexture(nil, "ARTWORK")
-    logo:SetSize(42, 42)
-    logo:SetPoint("LEFT", 10, 0)
-    logo:SetTexture(LOGO)
+local function Shape(parent, name, size, color, layer, sub)
+    local t = parent:CreateTexture(nil, layer or "ARTWORK", nil, sub or 0)
+    t:SetTexture(SHAPES .. name)
+    t:SetSize(size, size)
+    t:SetVertexColor(unpack(color))
+    return t
+end
+
+local function RoundTab(parent, key)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(30, 30)
+    b.key = key
+    b.fill = Shape(b, "Disc", 30, C.green, "BACKGROUND")
+    b.fill:SetPoint("CENTER")
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetSize(22, 22)
+    b.icon:SetPoint("CENTER")
+    b.icon:SetTexture(TAB_ICONS[key])
+    if b.icon.SetMask then
+        b.icon:SetMask("Interface\\CharacterFrame\\TempPortraitAlphaMask")
+    else
+        b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    end
+    b.ring = Shape(b, "RingThin", 30, C.cardBorder, "OVERLAY")
+    b.ring:SetPoint("CENTER")
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(L[TAB_LABELS[self.key]], 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", HideTooltip)
+    return b
+end
+
+local function SetRoundTab(b, on)
+    b.fill:SetShown(on)
+    b.ring:SetVertexColor(unpack(on and C.green or C.cardBorder))
+    b.icon:SetDesaturated(not on)
+    b.icon:SetAlpha(on and 1 or 0.7)
+end
+
+local function BuildHeader()
+    local head = CreateFrame("Frame", nil, frame)
+    head:SetPoint("TOPLEFT")
+    head:SetPoint("TOPRIGHT")
+    head:SetHeight(HEADER)
 
     local title = Text(head, "GameFontNormalLarge", C.green)
-    title:SetPoint("TOPLEFT", logo, "TOPRIGHT", 10, -4)
+    title:SetPoint("TOPLEFT", 18, -16)
     title:SetText(L["TITLE"])
-
-    local sub = Text(head, "GameFontHighlightSmall", C.muted)
-    sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
-    sub:SetText(L["SUBTITLE"])
+    ui.headSub = Text(head, "GameFontHighlightSmall", C.muted)
+    ui.headSub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
 
     local close = CreateFrame("Button", nil, head, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", 2, 2)
+    close:SetPoint("TOPRIGHT", -4, -4)
+    close:SetScale(0.85)
     close:SetScript("OnClick", function() frame:Hide() end)
 
+    ui.tabs = {}
+    local prev
+    for _, key in ipairs({ "options", "pets", "status" }) do
+        local b = RoundTab(head, key)
+        if prev then
+            b:SetPoint("RIGHT", prev, "LEFT", -6, 0)
+        else
+            b:SetPoint("RIGHT", head, "RIGHT", -40, -2)
+        end
+        b:SetScript("OnClick", function(self) ns.ShowHunterTab(self.key) end)
+        ui.tabs[key] = b
+        prev = b
+    end
+
     local line = head:CreateTexture(nil, "BORDER")
-    line:SetPoint("BOTTOMLEFT")
-    line:SetPoint("BOTTOMRIGHT")
+    line:SetPoint("BOTTOMLEFT", 16, 0)
+    line:SetPoint("BOTTOMRIGHT", -16, 0)
     line:SetHeight(1)
     line:SetColorTexture(unpack(C.border))
 end
 
 local function ShowTab(name)
     ns.db.tab = name
-    SetSelected(ui.tabStatus, name == "status")
-    SetSelected(ui.tabPets, name == "pets")
-    SetSelected(ui.tabOptions, name == "options")
+    for key, b in pairs(ui.tabs) do
+        SetRoundTab(b, key == name)
+    end
+    ui.headSub:SetText(L[TAB_LABELS[name]])
     ui.status:SetShown(name == "status")
     ui.pets:SetShown(name == "pets")
     ui.options:SetShown(name == "options")
     ns.UpdateWindow()
+end
+
+function ns.ShowHunterTab(name)
+    ShowTab(name)
+end
+
+-- A row of joined choices (mood, pet use): one is lit.
+local function Segments(parent, width, labels)
+    local row = {}
+    local w = (width - (#labels - 1) * 4) / #labels
+    for i, label in ipairs(labels) do
+        local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
+        b:SetSize(w, 22)
+        Paint(b, { 0, 0, 0, 0 }, C.cardBorder)
+        b.label = Text(b, "GameFontHighlightSmall", C.muted)
+        b.label:SetPoint("CENTER")
+        b.label:SetJustifyH("CENTER")
+        b.label:SetText(label)
+        if i == 1 then
+            b:SetPoint("TOPLEFT")
+        else
+            b:SetPoint("LEFT", row[i - 1], "RIGHT", 4, 0)
+        end
+        row[i] = b
+    end
+    return row
+end
+
+local function LightSegment(b, color)
+    if color then
+        b:SetBackdropColor(color[1], color[2], color[3], 0.18)
+        b:SetBackdropBorderColor(color[1], color[2], color[3], 1)
+        b.label:SetTextColor(color[1], color[2], color[3])
+    else
+        b:SetBackdropColor(0, 0, 0, 0)
+        b:SetBackdropBorderColor(unpack(C.cardBorder))
+        b.label:SetTextColor(unpack(C.muted))
+    end
 end
 
 ----------------------------------------------------------------------
@@ -404,22 +501,16 @@ end
 
 local function SetContext(key)
     ns.db.petContext = key
-    for k, b in pairs(ui.petContext) do
-        SetSelected(b, k == key)
-    end
     ns.UpdatePets()
 end
 
 local function BuildPets(parent)
     ui.petContext = {}
-    local third = (INNER - 12) / 3
     local keys = { "leveling", "dungeon", "pvp" }
-    local labels = { L["PETS_LEVELING"], L["PETS_DUNGEON"], L["PETS_PVP"] }
+    local segs = Segments(parent, INNER - 4, { L["PETS_LEVELING"], L["PETS_DUNGEON"], L["PETS_PVP"] })
     for i, key in ipairs(keys) do
-        local b = FlatButton(parent, third, 22, labels[i])
-        b:SetPoint("TOPLEFT", (i - 1) * (third + 6), 0)
-        b:SetScript("OnClick", function() SetContext(key) end)
-        ui.petContext[key] = b
+        segs[i]:SetScript("OnClick", function() SetContext(key) end)
+        ui.petContext[key] = segs[i]
     end
 
     local scroll = CreateFrame("ScrollFrame", nil, parent)
@@ -450,7 +541,7 @@ function ns.UpdatePets()
     end
     local context = ns.db.petContext or ((UnitLevel("player") or 1) >= 60 and "dungeon" or "leveling")
     for k, b in pairs(ui.petContext) do
-        SetSelected(b, k == context)
+        LightSegment(b, k == context and C.green or nil)
     end
     local playerLevel = UnitLevel("player") or 1
     local picks = ns.PET_PICKS[context]
@@ -519,35 +610,193 @@ function ns.UpdatePets()
     ui.petChild:SetHeight(ui.petText:GetStringHeight() + 8)
 end
 
-local function BuildStatus(parent)
-    local hint = Text(parent, "GameFontHighlightSmall", C.muted, INNER)
-    hint:SetPoint("TOPLEFT", 0, 0)
-    hint:SetText(L["STATUS_HINT"])
+local TILE_GAP = 8
+local TILE_W = (INNER - 4 - TILE_GAP) / 2
+local TILE_H = 64
 
+local function BuildStatus(parent)
+    -- Summary between two gold lines.
+    local top = parent:CreateTexture(nil, "BORDER")
+    top:SetColorTexture(unpack(C.border))
+    top:SetHeight(1)
+    top:SetPoint("TOPLEFT", 0, 0)
+    top:SetPoint("TOPRIGHT", 0, 0)
+    ui.summary = Text(parent, "GameFontNormalLarge", C.green)
+    ui.summary:SetPoint("TOP", 0, -12)
+    ui.summary:SetJustifyH("CENTER")
+
+    local mood = CreateFrame("Frame", nil, parent)
+    mood:SetSize(INNER - 44, 22)
+    mood:SetPoint("TOP", ui.summary, "BOTTOM", 0, -10)
+    ui.mood = Segments(mood, INNER - 44, { L["MOOD_1"], L["MOOD_2"], L["MOOD_3"] })
+    for _, b in ipairs(ui.mood) do
+        b:EnableMouse(false)
+    end
+    local bottom = parent:CreateTexture(nil, "BORDER")
+    bottom:SetColorTexture(unpack(C.border))
+    bottom:SetHeight(1)
+    bottom:SetPoint("TOPLEFT", 0, -78)
+    bottom:SetPoint("TOPRIGHT", 0, -78)
+
+    -- One tile per check, two per row.
     ui.cards = {}
-    local y = -40
     for i, key in ipairs(ns.CHECK_ORDER) do
         local card = Box(parent, C.card, C.cardBorder)
-        card:SetPoint("TOPLEFT", 0, y)
-        card:SetSize(INNER, 54)
-        card.strip = card:CreateTexture(nil, "ARTWORK")
-        card.strip:SetPoint("TOPLEFT", 1, -1)
-        card.strip:SetPoint("BOTTOMLEFT", 1, 1)
-        card.strip:SetWidth(3)
-        card.icon = Icon(card, 34)
-        card.icon:SetPoint("LEFT", 10, 0)
-        card.title = Text(card, "GameFontNormal", C.green)
-        card.title:SetPoint("TOPLEFT", card.icon, "TOPRIGHT", 10, -1)
+        local col, line = (i - 1) % 2, math.floor((i - 1) / 2)
+        card:SetPoint("TOPLEFT", col * (TILE_W + TILE_GAP), -90 - line * (TILE_H + TILE_GAP))
+        card:SetSize(TILE_W, TILE_H)
+        card.icon = Icon(card, 22)
+        card.icon:SetPoint("TOPLEFT", 8, -8)
+        card.title = Text(card, "GameFontNormalSmall", C.green)
+        card.title:SetPoint("LEFT", card.icon, "RIGHT", 6, 0)
+        card.title:SetPoint("RIGHT", card, "RIGHT", -8, 0)
         card.title:SetText(L[ns.CHECK_LABEL[key]])
-        card.text = Text(card, "GameFontHighlightSmall", C.text, INNER - 70)
-        card.text:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -3)
+        card.dot = Shape(card, "Disc", 8, C.muted)
+        card.dot:SetPoint("TOPLEFT", card.icon, "BOTTOMLEFT", 1, -9)
+        card.state = Text(card, "GameFontHighlightSmall", C.muted)
+        card.state:SetPoint("LEFT", card.dot, "RIGHT", 5, 0)
+        card.text = Text(card, "GameFontHighlightSmall", C.text, TILE_W - 16)
+        card.text:SetPoint("TOPLEFT", card.dot, "BOTTOMLEFT", -1, -5)
+        card.text:SetMaxLines(2)
+        card:EnableMouse(true)
+        card:SetScript("OnEnter", function(self)
+            if self.full then
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:AddLine(L[ns.CHECK_LABEL[key]], 1, 1, 1)
+                GameTooltip:AddLine(self.full, nil, nil, nil, true)
+                GameTooltip:Show()
+            end
+        end)
+        card:SetScript("OnLeave", HideTooltip)
         ui.cards[key] = card
-        y = y - 58
     end
 
-    local test = FlatButton(parent, INNER, 26, L["OPT_TEST"])
-    test:SetPoint("TOPLEFT", 0, y - 6)
-    test:SetScript("OnClick", function() ns.ForceShow(10) end)
+    -- The pet at a glance.
+    ui.petLine = Text(parent, "GameFontHighlightSmall", C.muted)
+    ui.petLine:SetPoint("BOTTOMLEFT", 0, 58)
+    ui.petLine:SetWidth(150)
+    ui.petPct = Text(parent, "GameFontHighlightSmall", C.text)
+    ui.petPct:SetPoint("BOTTOMRIGHT", 0, 58)
+    ui.petPct:SetJustifyH("RIGHT")
+    local track = parent:CreateTexture(nil, "ARTWORK")
+    track:SetColorTexture(0, 0, 0, 0.45)
+    track:SetHeight(5)
+    track:SetPoint("LEFT", ui.petLine, "RIGHT", 8, 0)
+    track:SetPoint("RIGHT", ui.petPct, "LEFT", -8, 0)
+    ui.petTrack = track
+    ui.petFill = parent:CreateTexture(nil, "OVERLAY")
+    ui.petFill:SetColorTexture(unpack(C.green))
+    ui.petFill:SetPoint("TOPLEFT", track, "TOPLEFT")
+    ui.petFill:SetPoint("BOTTOMLEFT", track, "BOTTOMLEFT")
+
+    -- The big button: shows the reminder with its one-click fixes.
+    local go = CreateFrame("Button", nil, parent)
+    go:SetPoint("BOTTOMLEFT", 0, 6)
+    go:SetPoint("BOTTOMRIGHT", 0, 6)
+    go:SetHeight(36)
+    local goBg = go:CreateTexture(nil, "BACKGROUND")
+    goBg:SetAllPoints()
+    goBg:SetColorTexture(unpack(C.green))
+    local goShine = go:CreateTexture(nil, "BORDER")
+    goShine:SetPoint("TOPLEFT")
+    goShine:SetPoint("TOPRIGHT")
+    goShine:SetHeight(18)
+    goShine:SetColorTexture(1, 1, 1, 0.12)
+    go.label = Text(go, "GameFontNormal", C.bg)
+    go.label:SetPoint("CENTER")
+    go.label:SetText(L["OPT_TEST"])
+    go:SetScript("OnClick", function() ns.ForceShow(10) end)
+    go:SetScript("OnEnter", function(self)
+        goShine:SetColorTexture(1, 1, 1, 0.25)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(L["STATUS_HINT"], 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    go:SetScript("OnLeave", function()
+        goShine:SetColorTexture(1, 1, 1, 0.12)
+        HideTooltip()
+    end)
+end
+
+local STATE_WORD = { ok = "STATE_OK", warn = "STATE_WARN", bad = "STATE_BAD", off = "STATE_OFF", unknown = "STATE_UNKNOWN" }
+
+local function UpdatePetGlance()
+    local name = UnitExists and UnitExists("pet") and UnitName("pet")
+    if not name or (issecretvalue and issecretvalue(name)) then
+        ui.petLine:SetText(L["PETS_NO_PET_SHORT"])
+        ui.petPct:SetText("")
+        ui.petFill:Hide()
+        ui.petTrack:Hide()
+        return
+    end
+    local _, level, familyName = ns.CurrentPet()
+    ui.petLine:SetText(name .. (familyName and (" · " .. familyName) or "") .. (level and (" " .. level) or ""))
+    local hp, max = UnitHealth("pet"), UnitHealthMax("pet")
+    if issecretvalue and (issecretvalue(hp) or issecretvalue(max)) or not max or max <= 0 then
+        ui.petPct:SetText("")
+        ui.petFill:Hide()
+        ui.petTrack:Show()
+        return
+    end
+    local pct = math.max(0, math.min(1, hp / max))
+    ui.petPct:SetText(math.floor(pct * 100 + 0.5) .. " %")
+    ui.petTrack:Show()
+    local w = ui.petTrack:GetWidth()
+    if not w or w <= 0 then
+        w = 140
+    end
+    ui.petFill:SetWidth(math.max(0.001, w * pct))
+    ui.petFill:SetShown(pct > 0)
+end
+
+local function UpdateStatus()
+    local results = ns.results or {}
+    local problems = 0
+    for _, key in ipairs(ns.CHECK_ORDER) do
+        local card, r = ui.cards[key], results[key] or { status = "off" }
+        local status = r.status or "unknown"
+        if not ns.db.checks[key] then
+            status = "off"
+        end
+        if status == "bad" or status == "warn" then
+            problems = problems + 1
+        end
+        local color = STATUS_COLOR[status] or STATUS_COLOR.unknown
+        card.dot:SetVertexColor(color[1], color[2], color[3], 1)
+        card.state:SetText(L[STATE_WORD[status] or "STATE_UNKNOWN"])
+        card.state:SetTextColor(color[1], color[2], color[3])
+        if status == "bad" then
+            card:SetBackdropBorderColor(color[1], color[2], color[3], 0.9)
+        else
+            card:SetBackdropBorderColor(unpack(C.cardBorder))
+        end
+        card.icon.texture:SetTexture(r.icon or QUESTION)
+        card.icon.texture:SetDesaturated(status == "off")
+        local text = r.text
+        if not ns.db.checks[key] then
+            text = L["DISABLED"]
+        elseif not text then
+            text = L["NOT_YET"]
+        end
+        card.full = text
+        card.text:SetText(text)
+        card.text:SetTextColor(unpack(status == "off" and C.muted or C.text))
+    end
+
+    if problems == 0 then
+        ui.summary:SetText(L["SUMMARY_OK"])
+    elseif problems == 1 then
+        ui.summary:SetText(L["SUMMARY_ONE"])
+    else
+        ui.summary:SetText(string.format(L["SUMMARY_N"], problems))
+    end
+
+    local mood = ns.GetHappiness()
+    local moodColor = { STATUS_COLOR.bad, STATUS_COLOR.warn, STATUS_COLOR.ok }
+    for i, b in ipairs(ui.mood) do
+        LightSegment(b, mood == i and moodColor[i] or nil)
+    end
+    UpdatePetGlance()
 end
 
 local function Section(parent, label, y)
@@ -566,19 +815,25 @@ local toggles = {}
 local steppers = {}
 
 local function Toggle(parent, y, label, get, set, width)
-    local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    local b = CreateFrame("Button", nil, parent)
     b:SetPoint("TOPLEFT", 0, y)
     b:SetSize(width or INNER, 24)
-    Paint(b, C.card, C.cardBorder)
-    b.box = Box(b, C.tabOff, C.border)
-    b.box:SetSize(14, 14)
-    b.box:SetPoint("LEFT", 6, 0)
-    b.fill = b.box:CreateTexture(nil, "ARTWORK")
-    b.fill:SetPoint("TOPLEFT", 3, -3)
-    b.fill:SetPoint("BOTTOMRIGHT", -3, 3)
-    b.fill:SetColorTexture(unpack(C.green))
+    b.hover = b:CreateTexture(nil, "BACKGROUND")
+    b.hover:SetAllPoints()
+    b.hover:SetColorTexture(1, 1, 1, 0.04)
+    b.hover:Hide()
+    b.ring = b:CreateTexture(nil, "ARTWORK")
+    b.ring:SetTexture(SHAPES .. "RingThin")
+    b.ring:SetVertexColor(unpack(C.green))
+    b.ring:SetSize(16, 16)
+    b.ring:SetPoint("LEFT", 4, 0)
+    b.fill = b:CreateTexture(nil, "OVERLAY")
+    b.fill:SetTexture(SHAPES .. "Disc")
+    b.fill:SetVertexColor(unpack(C.green))
+    b.fill:SetSize(8, 8)
+    b.fill:SetPoint("CENTER", b.ring, "CENTER")
     b.text = Text(b, "GameFontHighlightSmall", C.text)
-    b.text:SetPoint("LEFT", b.box, "RIGHT", 8, 0)
+    b.text:SetPoint("LEFT", b.ring, "RIGHT", 9, 0)
     b.text:SetText(label)
     b.get = get
     b:SetScript("OnClick", function(self)
@@ -586,8 +841,8 @@ local function Toggle(parent, y, label, get, set, width)
         ns.RefreshControls()
         ns.RequestRefresh()
     end)
-    b:SetScript("OnEnter", function(self) self:SetBackdropColor(unpack(C.tabOn)) end)
-    b:SetScript("OnLeave", function(self) self:SetBackdropColor(unpack(C.card)) end)
+    b:SetScript("OnEnter", function(self) self.hover:Show() end)
+    b:SetScript("OnLeave", function(self) self.hover:Hide() end)
     toggles[#toggles + 1] = b
     return y - 26
 end
@@ -707,35 +962,24 @@ local function BuildWindow()
 
     BuildHeader()
 
-    local third = (INNER - 12) / 3
-    ui.tabStatus = FlatButton(frame, third, 26, L["TAB_STATUS"])
-    ui.tabStatus:SetPoint("TOPLEFT", PAD, -72)
-    ui.tabStatus:SetScript("OnClick", function() ShowTab("status") end)
-    ui.tabPets = FlatButton(frame, third, 26, L["TAB_PETS"])
-    ui.tabPets:SetPoint("TOP", frame, "TOP", 0, -72)
-    ui.tabPets:SetScript("OnClick", function() ShowTab("pets") end)
-    ui.tabOptions = FlatButton(frame, third, 26, L["TAB_OPTIONS"])
-    ui.tabOptions:SetPoint("TOPRIGHT", -PAD, -72)
-    ui.tabOptions:SetScript("OnClick", function() ShowTab("options") end)
-
     ui.status = CreateFrame("Frame", nil, frame)
-    ui.status:SetPoint("TOPLEFT", PAD, -110)
-    ui.status:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+    ui.status:SetPoint("TOPLEFT", PAD + 2, -HEADER - 10)
+    ui.status:SetPoint("BOTTOMRIGHT", -PAD - 2, PAD + 4)
     BuildStatus(ui.status)
 
     ui.pets = CreateFrame("Frame", nil, frame)
-    ui.pets:SetPoint("TOPLEFT", PAD, -110)
-    ui.pets:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+    ui.pets:SetPoint("TOPLEFT", PAD + 2, -HEADER - 14)
+    ui.pets:SetPoint("BOTTOMRIGHT", -PAD - 2, PAD + 4)
     BuildPets(ui.pets)
     ui.pets:Hide()
 
     ui.options = CreateFrame("Frame", nil, frame)
-    ui.options:SetPoint("TOPLEFT", PAD, -110)
-    ui.options:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+    ui.options:SetPoint("TOPLEFT", PAD + 2, -HEADER - 14)
+    ui.options:SetPoint("BOTTOMRIGHT", -PAD - 2, PAD + 4)
     BuildOptions(ui.options)
 
     ui.notHunter = Text(frame, "GameFontHighlight", C.muted, INNER)
-    ui.notHunter:SetPoint("TOPLEFT", PAD, -116)
+    ui.notHunter:SetPoint("TOPLEFT", PAD + 2, -HEADER - 16)
     ui.notHunter:SetText(L["NOT_HUNTER"])
 
     frame:SetScript("OnShow", function() ns.RequestRefresh() end)
@@ -761,22 +1005,7 @@ function ns.UpdateWindow()
     if ns.db.tab ~= "options" then
         ui.status:Show()
     end
-    local results = ns.results or {}
-    for _, key in ipairs(ns.CHECK_ORDER) do
-        local card, r = ui.cards[key], results[key] or { status = "off" }
-        local color = STATUS_COLOR[r.status] or STATUS_COLOR.unknown
-        card.strip:SetColorTexture(color[1], color[2], color[3], 1)
-        card.icon.texture:SetTexture(r.icon or QUESTION)
-        card.icon.texture:SetDesaturated(r.status == "off")
-        local text = r.text
-        if not ns.db.checks[key] then
-            text = L["DISABLED"]
-        elseif not text then
-            text = L["NOT_YET"]
-        end
-        card.text:SetText(text)
-        card.text:SetTextColor(unpack(r.status == "off" and C.muted or C.text))
-    end
+    UpdateStatus()
 end
 
 function ns.ToggleWindow()

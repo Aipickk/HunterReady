@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0
+
+- New layout: the tabs are three round buttons in the header.
+- Status tab: a summary of how many things to fix, the pet's mood as a three-step selector, one tile per check (in two columns), your pet's health, and a large button that shows the reminder with its one-click fixes.
+- Options: round check boxes. Pets: the use selector matches the mood selector.
+
 ## 1.4.0
 
 - New look, "Elven ranger": deep forest green with fine gold corner flourishes, in the main window and the check panel, so it can be recognised at a glance.
@@ -34,6 +40,12 @@
 ---
 
 # Journal des modifications
+
+## 1.5.0
+
+- Nouvelle mise en forme : les onglets sont trois boutons ronds dans l'en-tête.
+- Onglet État : le nombre de choses à corriger, l'humeur du familier en sélecteur à trois crans, une tuile par vérification (sur deux colonnes), la vie de ton familier, et un grand bouton qui affiche le rappel avec ses corrections en un clic.
+- Réglages : cases à cocher rondes. Familiers : le choix de l'usage reprend le style du sélecteur d'humeur.
 
 ## 1.4.0
 
