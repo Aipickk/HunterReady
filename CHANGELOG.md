@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.2
+
+- State page: when the game hides your pet's health, the empty health bar under the tiles is hidden too.
+
 ## 1.5.1
 
 - State page: taller tiles, so their second line no longer runs out of the tile; in French the "Pet happiness" and "Hunter's Mark" tiles get short names ("Humeur", "Marque") so they are no longer cut.
@@ -46,6 +50,10 @@
 ---
 
 # Journal des modifications
+
+## 1.5.2
+
+- Page État : quand le jeu cache la vie de ton familier, la barre de vie vide sous les tuiles est cachée aussi.
 
 ## 1.5.1
 

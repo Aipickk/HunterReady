@@ -734,9 +734,10 @@ local function UpdatePetGlance()
     ui.petLine:SetText(name .. (familyName and (" · " .. familyName) or "") .. (level and (" " .. level) or ""))
     local hp, max = UnitHealth("pet"), UnitHealthMax("pet")
     if issecretvalue and (issecretvalue(hp) or issecretvalue(max)) or not max or max <= 0 then
+        -- The game hides the pet's health: no empty bar.
         ui.petPct:SetText("")
         ui.petFill:Hide()
-        ui.petTrack:Show()
+        ui.petTrack:Hide()
         return
     end
     local pct = math.max(0, math.min(1, hp / max))
