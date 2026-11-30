@@ -55,6 +55,9 @@ Copy the `HunterReady` folder into `World of Warcraft\_forever_\Interface\AddOns
 
 MIT. Made by Aipickk.
 
+## Fonts
+
+The window uses Cinzel Decorative and Spectral, under the SIL Open Font License (license files in Media/Fonts).
 
 ---
 
@@ -114,3 +117,7 @@ Copie le dossier `HunterReady` dans `World of Warcraft\_forever_\Interface\AddOn
 ## Licence
 
 MIT. Créé par Aipickk.
+
+## Polices
+
+La fenêtre utilise Cinzel Decorative et Spectral, sous licence SIL Open Font License (fichiers de licence dans Media/Fonts).

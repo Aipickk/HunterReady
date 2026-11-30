@@ -23,6 +23,9 @@ local C = {
     tabOn      = { 0.15, 0.20, 0.14, 1 },
     tabOff     = { 0.070, 0.090, 0.070, 1 },
 }
+for key, value in pairs(ns.THEME.colors) do
+    C[key] = value
+end
 
 local STATUS_COLOR = {
     bad     = { 0.92, 0.32, 0.26 },
@@ -31,6 +34,9 @@ local STATUS_COLOR = {
     unknown = { 0.55, 0.57, 0.55 },
     off     = { 0.35, 0.38, 0.35 },
 }
+for key, value in pairs(ns.THEME.status) do
+    STATUS_COLOR[key] = value
+end
 
 ----------------------------------------------------------------------
 -- Building blocks
@@ -50,6 +56,7 @@ end
 
 local function Text(parent, font, color, wrapWidth)
     local t = parent:CreateFontString(nil, "OVERLAY", font)
+    ns.ThemeFont(t, font)
     t:SetJustifyH("LEFT")
     t:SetTextColor(unpack(color or C.text))
     if wrapWidth then
@@ -682,6 +689,7 @@ end
 local function BuildWindow()
     frame = CreateFrame("Frame", "HunterReadyFrame", UIParent, "BackdropTemplate")
     Paint(frame, C.bg, C.border)
+    ns.ThemeDecorate(frame)
     frame:SetSize(WIDTH, HEIGHT)
     frame:SetFrameStrata("HIGH")
     frame:SetClampedToScreen(true)

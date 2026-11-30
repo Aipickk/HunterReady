@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0
+
+- New look, "Elven ranger": deep forest green with fine gold corner flourishes, in the main window and the check panel, so it can be recognised at a glance.
+- New fonts: Cinzel Decorative for titles and Spectral for text (SIL Open Font License, in Media\Fonts). If the game can't load them, it keeps its own font.
+
 ## 1.3.0
 
 - New **Pets** tab: best pet families for leveling, dungeons and PvP (Wowhead's Best Hunter Pets guide for WoW Forever), what they eat, and the two best beasts you can tame at your level with zone, level, rare/elite and attack speed.
@@ -29,6 +34,11 @@
 ---
 
 # Journal des modifications
+
+## 1.4.0
+
+- Nouvelle apparence, « Rôdeur elfe » : vert forêt profond avec de fines équerres dorées dans les coins, dans la fenêtre et dans le panneau de vérification, pour la reconnaître au premier coup d'œil.
+- Nouvelles polices : Cinzel Decorative pour les titres et Spectral pour le texte (licence SIL Open Font License, dans Media\Fonts). Si le jeu ne peut pas les charger, il garde sa propre police.
 
 ## 1.3.0
 
