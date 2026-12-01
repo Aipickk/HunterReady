@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.3
+
+- Pets tab, French client: the beasts to tame now have their French name ("Ombregriffe", "Flagellant solécaille"). Beasts WoW Forever added since Classic keep their English name for now.
+
 ## 1.5.2
 
 - State page: when the game hides your pet's health, the empty health bar under the tiles is hidden too.

@@ -55,6 +55,10 @@ Copy the `HunterReady` folder into `World of Warcraft\_forever_\Interface\AddOns
 
 MIT. Made by Aipickk.
 
+## Names in French
+
+On a French client, the names of the beasts to tame are shown in French. They come from the French World of Warcraft Classic database of pfQuest (github.com/shagu/pfQuest, MIT license) and from Wowhead's French pages. Beasts that WoW Forever added since Classic keep their English name for now.
+
 ## Fonts
 
 The window uses Cinzel Decorative and Spectral, under the SIL Open Font License (license files in Media/Fonts).
@@ -117,6 +121,10 @@ Copie le dossier `HunterReady` dans `World of Warcraft\_forever_\Interface\AddOn
 ## Licence
 
 MIT. Créé par Aipickk.
+
+## Noms en français
+
+Sur un client français, les noms des bêtes à apprivoiser sont en français. Ils viennent de la base française de World of Warcraft Classic de pfQuest (github.com/shagu/pfQuest, licence MIT) et des pages françaises de Wowhead. Les bêtes que WoW Forever a ajoutées depuis Classic gardent leur nom anglais pour l'instant.
 
 ## Polices
 

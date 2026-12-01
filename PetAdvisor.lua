@@ -184,7 +184,8 @@ function ns.BeastText(b)
         end
         details[#details + 1] = fast
     end
-    return string.format("%s (%s)", b[9], table.concat(details, ", "))
+    local name = (ns.PET_NAMES_FR and ns.PET_NAMES_FR[b[1]]) or b[9]
+    return string.format("%s (%s)", name, table.concat(details, ", "))
 end
 
 -- Some zone names come from the game as "Name (English name)": keep
