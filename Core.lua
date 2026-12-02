@@ -1607,6 +1607,41 @@ function ns.CheckEnabled(check)
     return v
 end
 
+-- Icon of a check whose result has none (spell not learned yet, turned off).
+local HUNTER_ICONS = {
+    aspect = 13165, pet = 883, happy = 6991, pethp = 136, mark = 1130, trueshot = 19506,
+}
+local function DefaultIcon(check, spec)
+    if HUNTER_ICONS[check.key] then
+        return ns.SpellIcon(HUNTER_ICONS[check.key])
+    end
+    if check.key == "ammo" then
+        return "Interface\\Icons\\INV_Ammo_Arrow_02"
+    end
+    local lists = { Prefer(check, spec), check.groups, check.create, check.needs, check.single and { check.single } }
+    for _, list in ipairs(lists) do
+        for _, key in ipairs(list or {}) do
+            local icon = GroupIcon(key) or (ns.ITEMS[key] and ns.ItemIcon(ns.ITEMS[key][1]))
+            if icon then
+                return icon
+            end
+        end
+    end
+    if check.items and ns.ITEMS[check.items] then
+        return ns.ItemIcon(ns.ITEMS[check.items][1])
+    end
+    if check.kind == "totems" then
+        return ns.ItemIcon(ns.ITEMS.EARTH_TOTEM[1])
+    end
+    if check.kind == "weapon" then
+        return "Interface\\Icons\\INV_Stone_SharpeningStone_01"
+    end
+    if check.kind == "demon" or check.kind == "soulstone" then
+        return GroupIcon(check.kind == "demon" and "SUMMON_IMP" or "SOULSTONE")
+    end
+    return nil
+end
+
 -- Runs every enabled check. Returns results by key, the problems and the order.
 function ns.RunChecks()
     local results, problems, order = {}, {}, {}
@@ -1620,6 +1655,9 @@ function ns.RunChecks()
             r = ok and value or Result("unknown", L["UNKNOWN"])
         else
             r = Result("off")
+        end
+        if not r.icon then
+            r.icon = DefaultIcon(check, spec)
         end
         r.key = key
         results[key] = r

@@ -1296,7 +1296,7 @@ local function BuildOptions(parent)
     local hint = Text(o, "GameFontHighlightSmall", C.muted, INNER - 4)
     hint:SetPoint("TOPLEFT", 0, y)
     hint:SetText(L["CHOOSE_HINT"])
-    y = y - 30
+    y = y - math.max(40, math.ceil(hint:GetStringHeight() or 0)) - 10
 
     y = Section(o, L["OPT_CHECKS"], y)
     ui.optChecksY = y
@@ -1488,7 +1488,7 @@ function ns.RegisterSettings()
     local hint0 = Text(body, "GameFontHighlightSmall", C.muted, width)
     hint0:SetPoint("TOPLEFT", 0, y)
     hint0:SetText(L["CHOOSE_HINT"])
-    y = y - 32
+    y = y - math.max(28, math.ceil(hint0:GetStringHeight() or 0)) - 10
 
     y = Section(body, L["OPT_SOUND_SECTION"], y)
     y = Toggle(body, y, L["OPT_SOUND"], function() return ns.db.sound end, function(v) ns.db.sound = v end, width)
