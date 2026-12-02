@@ -1,19 +1,23 @@
 ## Interface: 16001
-## Title: Hunter Ready
-## Title-frFR: Chasseur prêt
-## Notes: Out of combat, shows what your Hunter is missing (aspect, pet, ammo) and fixes it in one click.
-## Notes-frFR: Hors combat, montre ce qui manque à ton Chasseur (aspect, familier, munitions) et le corrige en un clic.
+## Title: Battle Ready
+## Title-frFR: Prêt au combat
+## Notes: Out of combat, shows what your character is missing before a fight (buffs, auras, forms, poisons, imbues, pet, stones, reagents) for every class and specialization, and fixes it in one click.
+## Notes-frFR: Hors combat, montre ce qui manque à ton personnage avant un combat (améliorations, auras, formes, poisons, imprégnations, familier, pierres, composants) pour toutes les classes et spécialisations, et le corrige en un clic.
 ## Author: Aipickk
-## Version: 1.5.3
+## Version: 2.0.0
 ## Category: Class
 ## Category-frFR: Classe
 ## IconTexture: Interface\AddOns\HunterReady\Media\Logo
 ## SavedVariables: HunterReadyDB
+## SavedVariablesPerCharacter: HunterReadyCharDB
 ## AddonCompartmentFunc: HunterReady_OnAddonCompartmentClick
 
 Locales\enUS.lua
 Locales\frFR.lua
 Locales\PetNamesFR.lua
+Data\Spells.lua
+Data\Items.lua
+Data\Classes.lua
 Pets.lua
 PetAdvisor.lua
 Core.lua

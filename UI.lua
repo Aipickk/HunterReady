@@ -7,10 +7,11 @@ local L = ns.L
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local LOGO = "Interface\\AddOns\\HunterReady\\Media\\Logo"
-ns.OPTIONS = { logo = LOGO, angle = 235, skipPage = true, enabled = function() return ns.isHunter end }
+ns.OPTIONS = { logo = LOGO, angle = 235, skipPage = true, enabled = function() return true end }
 local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
+local CLASS_ICONS = "Interface\\WorldStateFrame\\Icons-Classes"
 
--- Forest palette with the Hunter class green.
+-- Forest palette, overridden by Theme.lua.
 local C = {
     bg         = { 0.055, 0.075, 0.060, 0.97 },
     border     = { 0.36, 0.48, 0.30, 1 },
@@ -37,6 +38,39 @@ local STATUS_COLOR = {
 for key, value in pairs(ns.THEME.status) do
     STATUS_COLOR[key] = value
 end
+
+----------------------------------------------------------------------
+-- Class and specialization names
+----------------------------------------------------------------------
+
+function ns.ClassName(class)
+    local names = LOCALIZED_CLASS_NAMES_MALE
+    return (names and names[class]) or L["CLASS_" .. class] or class
+end
+
+function ns.SpecName(spec)
+    return L["SPEC_" .. (spec or "")] or spec or "?"
+end
+
+function ns.ClassColor(class)
+    local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+    if c then
+        return { c.r, c.g, c.b }
+    end
+    return C.green
+end
+
+local function SetClassIcon(tex, class)
+    local coords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
+    if coords then
+        tex:SetTexture(CLASS_ICONS)
+        tex:SetTexCoord(unpack(coords))
+    else
+        tex:SetTexture(QUESTION)
+        tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    end
+end
+ns.SetClassIcon = SetClassIcon
 
 ----------------------------------------------------------------------
 -- Building blocks
@@ -98,13 +132,6 @@ local function FlatButton(parent, width, height, label, template)
     return b
 end
 
-local function SetSelected(button, on)
-    button.selected = on
-    button:SetBackdropColor(unpack(on and C.tabOn or C.tabOff))
-    button:SetBackdropBorderColor(unpack(on and C.green or C.cardBorder))
-    button.label:SetTextColor(unpack(on and C.green or C.muted))
-end
-
 local function HideTooltip()
     GameTooltip:Hide()
 end
@@ -125,6 +152,176 @@ local function RestorePoint(f, key, default)
 end
 
 ----------------------------------------------------------------------
+-- Choice menu (class, specialization)
+----------------------------------------------------------------------
+
+local menu
+
+local function CloseMenu()
+    if menu then
+        menu:Hide()
+    end
+end
+ns.CloseMenu = CloseMenu
+
+-- items = { { text, value, icon = class or nil, checked } }, onPick(value)
+local function OpenMenu(anchor, items, onPick)
+    if not menu then
+        menu = Box(UIParent, C.bg, C.border)
+        menu:SetFrameStrata("FULLSCREEN_DIALOG")
+        menu:SetClampedToScreen(true)
+        menu:EnableMouse(true)
+        menu.buttons = {}
+        tinsert(UISpecialFrames, "HunterReadyChoiceMenu")
+        _G.HunterReadyChoiceMenu = menu
+    end
+    if menu:IsShown() and menu.anchor == anchor then
+        menu:Hide()
+        return
+    end
+    menu.anchor = anchor
+    local width = math.max(170, anchor:GetWidth())
+    for i, item in ipairs(items) do
+        local b = menu.buttons[i]
+        if not b then
+            b = CreateFrame("Button", nil, menu)
+            b:SetHeight(22)
+            b.hover = b:CreateTexture(nil, "BACKGROUND")
+            b.hover:SetAllPoints()
+            b.hover:SetColorTexture(1, 1, 1, 0.08)
+            b.hover:Hide()
+            b.icon = b:CreateTexture(nil, "ARTWORK")
+            b.icon:SetSize(16, 16)
+            b.icon:SetPoint("LEFT", 6, 0)
+            b.text = Text(b, "GameFontHighlightSmall", C.text)
+            b.dot = b:CreateTexture(nil, "OVERLAY")
+            b.dot:SetTexture("Interface\\AddOns\\HunterReady\\Media\\Shapes\\Disc")
+            b.dot:SetSize(7, 7)
+            b.dot:SetPoint("RIGHT", -8, 0)
+            b:SetScript("OnEnter", function(self) self.hover:Show() end)
+            b:SetScript("OnLeave", function(self) self.hover:Hide() end)
+            menu.buttons[i] = b
+        end
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", 4, -4 - (i - 1) * 22)
+        b:SetPoint("TOPRIGHT", -4, -4 - (i - 1) * 22)
+        if item.class then
+            SetClassIcon(b.icon, item.class)
+            b.icon:Show()
+            b.text:SetPoint("LEFT", b.icon, "RIGHT", 6, 0)
+            local c = ns.ClassColor(item.class)
+            b.text:SetTextColor(c[1], c[2], c[3])
+        else
+            b.icon:Hide()
+            b.text:SetPoint("LEFT", 10, 0)
+            b.text:SetTextColor(unpack(item.muted and C.muted or C.text))
+        end
+        b.text:SetText(item.text)
+        b.dot:SetVertexColor(unpack(C.green))
+        b.dot:SetShown(item.checked and true or false)
+        b:SetScript("OnClick", function()
+            menu:Hide()
+            onPick(item.value)
+        end)
+        b:Show()
+    end
+    for i = #items + 1, #menu.buttons do
+        menu.buttons[i]:Hide()
+    end
+    menu:SetSize(width, #items * 22 + 8)
+    menu:ClearAllPoints()
+    menu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
+    menu:Show()
+end
+
+local function ClassItems()
+    local items = {
+        { text = L["AUTO_CLASS"]:format(ns.ClassName(ns.PlayerClass())), value = false, checked = ns.IsAutoClass(), muted = true },
+    }
+    for _, class in ipairs(ns.CLASS_ORDER) do
+        items[#items + 1] = { text = ns.ClassName(class), value = class, class = class,
+            checked = not ns.IsAutoClass() and ns.CurrentClass() == class }
+    end
+    return items
+end
+
+local function SpecItems()
+    local class = ns.CurrentClass()
+    local items = {
+        { text = L["AUTO_SPEC"]:format(ns.SpecName(ns.DetectSpec(class))), value = false, checked = ns.IsAutoSpec(), muted = true },
+    }
+    for _, spec in ipairs(ns.SPECS[class] or {}) do
+        items[#items + 1] = { text = ns.SpecName(spec), value = spec, checked = not ns.IsAutoSpec() and ns.CurrentSpec() == spec }
+    end
+    return items
+end
+
+-- A pair of buttons that open the class and specialization menus.
+local selectors = {}
+
+local function Selector(parent, width)
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetSize(width, 24)
+    local half = (width - 6) / 2
+
+    local classBtn = FlatButton(row, half, 24, "")
+    classBtn:SetPoint("LEFT")
+    classBtn.icon = classBtn:CreateTexture(nil, "ARTWORK")
+    classBtn.icon:SetSize(16, 16)
+    classBtn.icon:SetPoint("LEFT", 6, 0)
+    classBtn.label:ClearAllPoints()
+    classBtn.label:SetPoint("LEFT", classBtn.icon, "RIGHT", 6, 0)
+    classBtn.label:SetPoint("RIGHT", -16, 0)
+    classBtn.arrow = Text(classBtn, "GameFontHighlightSmall", C.muted)
+    classBtn.arrow:SetPoint("RIGHT", -6, 0)
+    classBtn.arrow:SetText("v")
+    classBtn:SetScript("OnClick", function(self)
+        OpenMenu(self, ClassItems(), function(value) ns.SetClass(value or nil) end)
+    end)
+    classBtn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(L["CHOOSE_CLASS"], 1, 1, 1)
+        GameTooltip:AddLine(L["CHOOSE_HINT"], nil, nil, nil, true)
+        GameTooltip:Show()
+    end)
+    classBtn:HookScript("OnLeave", HideTooltip)
+
+    local specBtn = FlatButton(row, half, 24, "")
+    specBtn:SetPoint("RIGHT")
+    specBtn.label:ClearAllPoints()
+    specBtn.label:SetPoint("LEFT", 10, 0)
+    specBtn.label:SetPoint("RIGHT", -16, 0)
+    specBtn.arrow = Text(specBtn, "GameFontHighlightSmall", C.muted)
+    specBtn.arrow:SetPoint("RIGHT", -6, 0)
+    specBtn.arrow:SetText("v")
+    specBtn:SetScript("OnClick", function(self)
+        OpenMenu(self, SpecItems(), function(value) ns.SetSpec(value or nil) end)
+    end)
+    specBtn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(L["CHOOSE_SPEC"], 1, 1, 1)
+        GameTooltip:AddLine(L["CHOOSE_HINT"], nil, nil, nil, true)
+        GameTooltip:Show()
+    end)
+    specBtn:HookScript("OnLeave", HideTooltip)
+
+    row.classBtn, row.specBtn = classBtn, specBtn
+    selectors[#selectors + 1] = row
+    return row
+end
+
+local function RefreshSelectors()
+    local class, spec = ns.CurrentClass(), ns.CurrentSpec()
+    local color = ns.ClassColor(class)
+    for _, row in ipairs(selectors) do
+        SetClassIcon(row.classBtn.icon, class)
+        row.classBtn.label:SetText(ns.ClassName(class) .. (ns.IsAutoClass() and (" " .. L["AUTO_MARK"]) or ""))
+        row.classBtn.label:SetTextColor(color[1], color[2], color[3])
+        row.specBtn.label:SetText(ns.SpecName(spec) .. (ns.IsAutoSpec() and (" " .. L["AUTO_MARK"]) or ""))
+    end
+end
+
+----------------------------------------------------------------------
 -- Reminder panel (out of combat only)
 --
 -- The fix buttons are secure, so the panel lives inside a holder that a
@@ -134,6 +331,7 @@ end
 
 local PANEL_WIDTH = 286
 local ROW_HEIGHT = 40
+local MAX_ROWS = 14
 local holder, panel
 local rows = {}
 
@@ -149,6 +347,9 @@ local function ButtonTooltip(self)
         GameTooltip:SetText(action.spell, 1, 1, 1)
     else
         GameTooltip:SetText(action.label, 1, 1, 1)
+    end
+    if action.target then
+        GameTooltip:AddLine(L["ON_TARGET"]:format(action.target), C.green[1], C.green[2], C.green[3])
     end
     GameTooltip:Show()
 end
@@ -218,11 +419,11 @@ local function SetRow(row, label, result)
     row:SetBackdropBorderColor(color[1] * 0.55, color[2] * 0.55, color[3] * 0.55, 1)
     row.icon.texture:SetTexture(result.icon or QUESTION)
     row.title:SetText(label)
-    row.text:SetText(result.text or "")
     ApplyAction(row.button, result.action)
     ApplyAction(row.button2, result.action2)
     local buttons = (result.action and row.button:GetWidth() + 6 or 0) + (result.action2 and row.button2:GetWidth() + 4 or 0)
     row.text:SetWidth(PANEL_WIDTH - 16 - 52 - buttons - 6)
+    row.text:SetText(result.text or "")
     local height = math.max(ROW_HEIGHT, (row.text:GetStringHeight() or 12) + 24)
     row:SetHeight(height)
     row:Show()
@@ -289,12 +490,17 @@ local function BuildPanel()
     panel.ready = Text(panel, "GameFontHighlight", STATUS_COLOR.ok)
     panel.ready:SetText(L["ALL_GOOD"])
 
-    for i = 1, #ns.CHECK_ORDER do
+    for i = 1, MAX_ROWS do
         CreateRow(i)
     end
+    panel:SetScript("OnShow", function()
+        if ns.RedrawFonts then
+            ns.RedrawFonts()
+        end
+    end)
 end
 
-function ns.UpdatePanel(show, results, problems, forced)
+function ns.UpdatePanel(show, results, problems, forced, order)
     if not panel or InCombatLockdown() then
         return
     end
@@ -303,11 +509,11 @@ function ns.UpdatePanel(show, results, problems, forced)
         return
     end
 
-    -- Forced (ready check, /chasseur verif): show every check, good ones too.
+    -- Forced (ready check, /pret verif): show every check, good ones too.
     local list = {}
-    for _, key in ipairs(ns.CHECK_ORDER) do
+    for _, key in ipairs(order or {}) do
         local r = results[key]
-        if r.status == "bad" or r.status == "warn" or (forced and r.status ~= "off") then
+        if r and (r.status == "bad" or r.status == "warn" or (forced and r.status ~= "off")) then
             list[#list + 1] = r
         end
     end
@@ -329,7 +535,7 @@ function ns.UpdatePanel(show, results, problems, forced)
         if r then
             row:ClearAllPoints()
             row:SetPoint("TOPLEFT", 8, y)
-            y = y - SetRow(row, L[ns.CHECK_LABEL[r.key]], r) - 4
+            y = y - SetRow(row, ns.CheckLabel(r.key), r) - 4
         else
             ApplyAction(row.button, nil)
             ApplyAction(row.button2, nil)
@@ -342,7 +548,7 @@ function ns.UpdatePanel(show, results, problems, forced)
 end
 
 ----------------------------------------------------------------------
--- Main window: status and options
+-- Main window: status, pets (Hunters) and options
 ----------------------------------------------------------------------
 
 local WIDTH, HEIGHT = 380, 630
@@ -354,7 +560,7 @@ local ui = {}
 local SHAPES = "Interface\\AddOns\\HunterReady\\Media\\Shapes\\"
 local HEADER = 60
 local TAB_ICONS = {
-    status = "Interface\\Icons\\Ability_Hunter_SniperShot",
+    status = "Interface\\Icons\\Ability_Warrior_BattleShout",
     pets = "Interface\\Icons\\Ability_Hunter_BeastCall",
     options = "Interface\\Icons\\INV_Misc_Gear_01",
 }
@@ -401,11 +607,31 @@ local function SetRoundTab(b, on)
     b.icon:SetAlpha(on and 1 or 0.7)
 end
 
+local function LayoutTabs()
+    local order = ns.IsHunterMode() and { "options", "pets", "status" } or { "options", "status" }
+    for _, b in pairs(ui.tabs) do
+        b:Hide()
+        b:ClearAllPoints()
+    end
+    local prev
+    for _, key in ipairs(order) do
+        local b = ui.tabs[key]
+        if prev then
+            b:SetPoint("RIGHT", prev, "LEFT", -6, 0)
+        else
+            b:SetPoint("RIGHT", ui.head, "RIGHT", -40, -2)
+        end
+        b:Show()
+        prev = b
+    end
+end
+
 local function BuildHeader()
     local head = CreateFrame("Frame", nil, frame)
     head:SetPoint("TOPLEFT")
     head:SetPoint("TOPRIGHT")
     head:SetHeight(HEADER)
+    ui.head = head
 
     local title = Text(head, "GameFontNormalLarge", C.green)
     title:SetPoint("TOPLEFT", 18, -16)
@@ -419,18 +645,12 @@ local function BuildHeader()
     close:SetScript("OnClick", function() frame:Hide() end)
 
     ui.tabs = {}
-    local prev
     for _, key in ipairs({ "options", "pets", "status" }) do
         local b = RoundTab(head, key)
-        if prev then
-            b:SetPoint("RIGHT", prev, "LEFT", -6, 0)
-        else
-            b:SetPoint("RIGHT", head, "RIGHT", -40, -2)
-        end
         b:SetScript("OnClick", function(self) ns.ShowHunterTab(self.key) end)
         ui.tabs[key] = b
-        prev = b
     end
+    LayoutTabs()
 
     local line = head:CreateTexture(nil, "BORDER")
     line:SetPoint("BOTTOMLEFT", 16, 0)
@@ -440,14 +660,18 @@ local function BuildHeader()
 end
 
 local function ShowTab(name)
+    if name == "pets" and not ns.IsHunterMode() then
+        name = "status"
+    end
     ns.db.tab = name
     for key, b in pairs(ui.tabs) do
         SetRoundTab(b, key == name)
     end
-    ui.headSub:SetText(L[TAB_LABELS[name]])
+    ui.headSub:SetText(L[TAB_LABELS[name]] .. "  ·  " .. ns.ClassName(ns.CurrentClass()) .. " " .. ns.SpecName(ns.CurrentSpec()))
     ui.status:SetShown(name == "status")
     ui.pets:SetShown(name == "pets")
     ui.options:SetShown(name == "options")
+    CloseMenu()
     ns.UpdateWindow()
 end
 
@@ -610,9 +834,83 @@ function ns.UpdatePets()
     ui.petChild:SetHeight(ui.petText:GetStringHeight() + 8)
 end
 
+----------------------------------------------------------------------
+-- Status tab
+----------------------------------------------------------------------
+
 local TILE_GAP = 8
 local TILE_W = (INNER - 4 - TILE_GAP) / 2
 local TILE_H = 74
+local AREA_BOTTOM = 462 -- tiles end above the pet line and the big button
+
+local tiles = {}
+
+local function Tile(parent, i)
+    if tiles[i] then
+        return tiles[i]
+    end
+    local card = Box(parent, C.card, C.cardBorder)
+    card:SetSize(TILE_W, TILE_H)
+    card.icon = Icon(card, 22)
+    card.icon:SetPoint("TOPLEFT", 8, -8)
+    card.title = Text(card, "GameFontNormalSmall", C.green)
+    card.title:SetPoint("LEFT", card.icon, "RIGHT", 6, 0)
+    card.title:SetPoint("RIGHT", card, "RIGHT", -8, 0)
+    card.dot = Shape(card, "Disc", 8, C.muted)
+    card.dot:SetPoint("TOPLEFT", card.icon, "BOTTOMLEFT", 1, -9)
+    card.state = Text(card, "GameFontHighlightSmall", C.muted)
+    card.state:SetPoint("LEFT", card.dot, "RIGHT", 5, 0)
+    card.text = Text(card, "GameFontHighlightSmall", C.text, TILE_W - 16)
+    card.text:SetPoint("TOPLEFT", card.dot, "BOTTOMLEFT", -1, -5)
+    card.text:SetMaxLines(2)
+    card:EnableMouse(true)
+    card:SetScript("OnEnter", function(self)
+        if self.full then
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(ns.CheckLabel(self.key), 1, 1, 1)
+            GameTooltip:AddLine(self.full, nil, nil, nil, true)
+            GameTooltip:Show()
+        end
+    end)
+    card:SetScript("OnLeave", HideTooltip)
+    tiles[i] = card
+    return card
+end
+
+-- Places one tile per check of the current class and specialization.
+local function LayoutTiles()
+    local parent = ui.status
+    local hunter = ns.IsHunterMode()
+    ui.mood[1]:GetParent():SetShown(hunter)
+    local lineY = hunter and -100 or -72
+    ui.bottomLine:ClearAllPoints()
+    ui.bottomLine:SetPoint("TOPLEFT", 0, lineY)
+    ui.bottomLine:SetPoint("TOPRIGHT", 0, lineY)
+    local top = -lineY + 12
+
+    local checks = ns.ActiveChecks()
+    local count = #checks
+    local lines = math.max(1, math.ceil(count / 2))
+    local height = math.min(TILE_H, math.floor((AREA_BOTTOM - top - (lines - 1) * TILE_GAP) / lines))
+    ui.tileKeys = {}
+    for i, check in ipairs(checks) do
+        local card = Tile(parent, i)
+        local col, line = (i - 1) % 2, math.floor((i - 1) / 2)
+        card:ClearAllPoints()
+        card:SetPoint("TOPLEFT", col * (TILE_W + TILE_GAP), -top - line * (height + TILE_GAP))
+        card:SetSize(TILE_W, height)
+        card.text:SetMaxLines(height < 66 and 1 or 2)
+        card.key = check.key
+        -- A shorter name when the full one doesn't fit on a tile.
+        card.title:SetText(rawget(L, "TILE_" .. check.key) or ns.CheckLabel(check.key))
+        card:Show()
+        ui.tileKeys[i] = check.key
+    end
+    for i = count + 1, #tiles do
+        tiles[i]:Hide()
+    end
+    ui.noChecks:SetShown(count == 0)
+end
 
 local function BuildStatus(parent)
     -- Summary between two gold lines.
@@ -622,57 +920,31 @@ local function BuildStatus(parent)
     top:SetPoint("TOPLEFT", 0, 0)
     top:SetPoint("TOPRIGHT", 0, 0)
     ui.summary = Text(parent, "GameFontNormalLarge", C.green)
-    ui.summary:SetPoint("TOP", 0, -12)
+    ui.summary:SetPoint("TOP", 0, -10)
     ui.summary:SetJustifyH("CENTER")
 
+    -- Class and specialization, detected or chosen by hand.
+    local sel = Selector(parent, INNER - 4)
+    sel:SetPoint("TOP", 0, -36)
+
+    -- Hunters: the pet's mood.
     local mood = CreateFrame("Frame", nil, parent)
     mood:SetSize(INNER - 44, 22)
-    mood:SetPoint("TOP", ui.summary, "BOTTOM", 0, -10)
+    mood:SetPoint("TOP", sel, "BOTTOM", 0, -6)
     ui.mood = Segments(mood, INNER - 44, { L["MOOD_1"], L["MOOD_2"], L["MOOD_3"] })
     for _, b in ipairs(ui.mood) do
         b:EnableMouse(false)
     end
-    local bottom = parent:CreateTexture(nil, "BORDER")
-    bottom:SetColorTexture(unpack(C.border))
-    bottom:SetHeight(1)
-    bottom:SetPoint("TOPLEFT", 0, -78)
-    bottom:SetPoint("TOPRIGHT", 0, -78)
+    ui.bottomLine = parent:CreateTexture(nil, "BORDER")
+    ui.bottomLine:SetColorTexture(unpack(C.border))
+    ui.bottomLine:SetHeight(1)
 
-    -- One tile per check, two per row.
-    ui.cards = {}
-    for i, key in ipairs(ns.CHECK_ORDER) do
-        local card = Box(parent, C.card, C.cardBorder)
-        local col, line = (i - 1) % 2, math.floor((i - 1) / 2)
-        card:SetPoint("TOPLEFT", col * (TILE_W + TILE_GAP), -90 - line * (TILE_H + TILE_GAP))
-        card:SetSize(TILE_W, TILE_H)
-        card.icon = Icon(card, 22)
-        card.icon:SetPoint("TOPLEFT", 8, -8)
-        card.title = Text(card, "GameFontNormalSmall", C.green)
-        card.title:SetPoint("LEFT", card.icon, "RIGHT", 6, 0)
-        card.title:SetPoint("RIGHT", card, "RIGHT", -8, 0)
-        -- A shorter name when the full one doesn't fit on a tile.
-        card.title:SetText(rawget(L, "TILE_" .. key) or L[ns.CHECK_LABEL[key]])
-        card.dot = Shape(card, "Disc", 8, C.muted)
-        card.dot:SetPoint("TOPLEFT", card.icon, "BOTTOMLEFT", 1, -9)
-        card.state = Text(card, "GameFontHighlightSmall", C.muted)
-        card.state:SetPoint("LEFT", card.dot, "RIGHT", 5, 0)
-        card.text = Text(card, "GameFontHighlightSmall", C.text, TILE_W - 16)
-        card.text:SetPoint("TOPLEFT", card.dot, "BOTTOMLEFT", -1, -5)
-        card.text:SetMaxLines(2)
-        card:EnableMouse(true)
-        card:SetScript("OnEnter", function(self)
-            if self.full then
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:AddLine(L[ns.CHECK_LABEL[key]], 1, 1, 1)
-                GameTooltip:AddLine(self.full, nil, nil, nil, true)
-                GameTooltip:Show()
-            end
-        end)
-        card:SetScript("OnLeave", HideTooltip)
-        ui.cards[key] = card
-    end
+    ui.noChecks = Text(parent, "GameFontHighlight", C.muted, INNER - 20)
+    ui.noChecks:SetPoint("TOP", 0, -110)
+    ui.noChecks:SetJustifyH("CENTER")
+    ui.noChecks:SetText(L["NO_CHECKS"])
 
-    -- The pet at a glance.
+    -- The pet (Hunter) or demon (Warlock) at a glance.
     ui.petLine = Text(parent, "GameFontHighlightSmall", C.muted)
     ui.petLine:SetPoint("BOTTOMLEFT", 0, 58)
     ui.petLine:SetWidth(150)
@@ -721,16 +993,33 @@ end
 
 local STATE_WORD = { ok = "STATE_OK", warn = "STATE_WARN", bad = "STATE_BAD", off = "STATE_OFF", unknown = "STATE_UNKNOWN" }
 
+local function HidePetGlance(text)
+    ui.petLine:SetText(text or "")
+    ui.petPct:SetText("")
+    ui.petFill:Hide()
+    ui.petTrack:Hide()
+end
+
 local function UpdatePetGlance()
-    local name = UnitExists and UnitExists("pet") and UnitName("pet")
-    if not name or (issecretvalue and issecretvalue(name)) then
-        ui.petLine:SetText(L["PETS_NO_PET_SHORT"])
-        ui.petPct:SetText("")
-        ui.petFill:Hide()
-        ui.petTrack:Hide()
+    local class = ns.CurrentClass()
+    if class ~= "HUNTER" and class ~= "WARLOCK" then
+        HidePetGlance()
         return
     end
-    local _, level, familyName = ns.CurrentPet()
+    local name = UnitExists and UnitExists("pet") and UnitName("pet")
+    if not name or (issecretvalue and issecretvalue(name)) then
+        HidePetGlance(L["PETS_NO_PET_SHORT"])
+        return
+    end
+    local level, familyName
+    if class == "HUNTER" then
+        _, level, familyName = ns.CurrentPet()
+    else
+        familyName = UnitCreatureFamily and UnitCreatureFamily("pet")
+        if issecretvalue and issecretvalue(familyName) then
+            familyName = nil
+        end
+    end
     ui.petLine:SetText(name .. (familyName and (" · " .. familyName) or "") .. (level and (" " .. level) or ""))
     local hp, max = UnitHealth("pet"), UnitHealthMax("pet")
     if issecretvalue and (issecretvalue(hp) or issecretvalue(max)) or not max or max <= 0 then
@@ -754,10 +1043,17 @@ end
 local function UpdateStatus()
     local results = ns.results or {}
     local problems = 0
-    for _, key in ipairs(ns.CHECK_ORDER) do
-        local card, r = ui.cards[key], results[key] or { status = "off" }
+    for i, key in ipairs(ui.tileKeys or {}) do
+        local card, r = tiles[i], results[key] or { status = "off" }
+        local check
+        for _, c in ipairs(ns.ActiveChecks()) do
+            if c.key == key then
+                check = c
+            end
+        end
+        local enabled = check and ns.CheckEnabled(check)
         local status = r.status or "unknown"
-        if not ns.db.checks[key] then
+        if not enabled then
             status = "off"
         end
         if status == "bad" or status == "warn" then
@@ -775,7 +1071,7 @@ local function UpdateStatus()
         card.icon.texture:SetTexture(r.icon or QUESTION)
         card.icon.texture:SetDesaturated(status == "off")
         local text = r.text
-        if not ns.db.checks[key] then
+        if not enabled then
             text = L["DISABLED"]
         elseif not text then
             text = L["NOT_YET"]
@@ -793,32 +1089,37 @@ local function UpdateStatus()
         ui.summary:SetText(string.format(L["SUMMARY_N"], problems))
     end
 
-    local mood = ns.GetHappiness()
-    local moodColor = { STATUS_COLOR.bad, STATUS_COLOR.warn, STATUS_COLOR.ok }
-    for i, b in ipairs(ui.mood) do
-        LightSegment(b, mood == i and moodColor[i] or nil)
+    if ns.IsHunterMode() then
+        local mood = ns.GetHappiness()
+        local moodColor = { STATUS_COLOR.bad, STATUS_COLOR.warn, STATUS_COLOR.ok }
+        for i, b in ipairs(ui.mood) do
+            LightSegment(b, mood == i and moodColor[i] or nil)
+        end
     end
     UpdatePetGlance()
 end
 
-local function Section(parent, label, y)
+----------------------------------------------------------------------
+-- Options tab
+----------------------------------------------------------------------
+
+local function Section(parent, label, y, width)
     local t = Text(parent, "GameFontNormal", C.green)
     t:SetPoint("TOPLEFT", 0, y)
     t:SetText(label)
     local line = parent:CreateTexture(nil, "BORDER")
     line:SetPoint("LEFT", t, "RIGHT", 8, 0)
-    line:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
+    line:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, y - 8)
     line:SetHeight(1)
     line:SetColorTexture(unpack(C.cardBorder))
-    return y - 22
+    return y - 22, t, line
 end
 
 local toggles = {}
 local steppers = {}
 
-local function Toggle(parent, y, label, get, set, width)
+local function NewToggle(parent, width)
     local b = CreateFrame("Button", nil, parent)
-    b:SetPoint("TOPLEFT", 0, y)
     b:SetSize(width or INNER, 24)
     b.hover = b:CreateTexture(nil, "BACKGROUND")
     b.hover:SetAllPoints()
@@ -836,17 +1137,24 @@ local function Toggle(parent, y, label, get, set, width)
     b.fill:SetPoint("CENTER", b.ring, "CENTER")
     b.text = Text(b, "GameFontHighlightSmall", C.text)
     b.text:SetPoint("LEFT", b.ring, "RIGHT", 9, 0)
-    b.text:SetText(label)
-    b.get = get
+    b.text:SetPoint("RIGHT", b, "RIGHT", -4, 0)
     b:SetScript("OnClick", function(self)
-        set(not self.get())
+        self.set(not self.get())
         ns.RefreshControls()
         ns.RequestRefresh()
     end)
     b:SetScript("OnEnter", function(self) self.hover:Show() end)
     b:SetScript("OnLeave", function(self) self.hover:Hide() end)
     toggles[#toggles + 1] = b
-    return y - 26
+    return b
+end
+
+local function Toggle(parent, y, label, get, set, width)
+    local b = NewToggle(parent, width)
+    b:SetPoint("TOPLEFT", 0, y)
+    b.text:SetText(label)
+    b.get, b.set = get, set
+    return y - 26, b
 end
 
 -- A row with a label, an optional extra button, and - value + buttons.
@@ -878,16 +1186,19 @@ local function Stepper(parent, y, label, getText, onStep, width, extra)
         b:SetScript("OnClick", extra.onClick)
     end
     steppers[#steppers + 1] = { value = value, get = getText }
-    return y - 34
+    return y - 34, box
 end
 
 function ns.RefreshControls()
     for _, b in ipairs(toggles) do
-        b.fill:SetShown(b.get() and true or false)
+        if b.get then
+            b.fill:SetShown(b.get() and true or false)
+        end
     end
     for _, st in ipairs(steppers) do
         st.value:SetText(st.get())
     end
+    RefreshSelectors()
 end
 
 local function VolumeText()
@@ -910,38 +1221,136 @@ end
 
 local TEST_SOUND = { label = L["OPT_VOLUME_TEST"], onClick = function() ns.PlayAlert(true) end }
 
+-- Check toggles change with the class and specialization.
+local checkToggles = {}
+
+local function LayoutOptions()
+    local o = ui.optChild
+    if not o then
+        return
+    end
+    local y = ui.optChecksY
+    local checks = ns.ActiveChecks()
+    for i, check in ipairs(checks) do
+        local b = checkToggles[i]
+        if not b then
+            b = NewToggle(o)
+            checkToggles[i] = b
+        end
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", 0, y)
+        local key = check.key
+        b.text:SetText(ns.CheckLabel(key))
+        b.get = function() return ns.CheckEnabled(check) end
+        b.set = function(v) ns.db.checks[key] = v end
+        b:Show()
+        y = y - 26
+    end
+    for i = #checks + 1, #checkToggles do
+        checkToggles[i]:Hide()
+        checkToggles[i].get = nil
+    end
+
+    -- The rest follows the check list.
+    y = y - 6
+    ui.optRest:ClearAllPoints()
+    ui.optRest:SetPoint("TOPLEFT", 0, y)
+    local hunter = ns.IsHunterMode()
+    for _, w in ipairs(ui.hunterOnly) do
+        w:SetShown(hunter)
+    end
+    local ry = 0
+    for _, item in ipairs(ui.restItems) do
+        if item.widget:IsShown() then
+            item.widget:ClearAllPoints()
+            item.widget:SetPoint("TOPLEFT", 0, ry)
+            if item.right then
+                item.right:ClearAllPoints()
+                item.right:SetPoint("TOPRIGHT", ui.optRest, "TOPRIGHT", 0, ry)
+            end
+            ry = ry - item.height
+        end
+    end
+    ui.optRest:SetHeight(-ry + 4)
+    o:SetHeight(-y - ry + 12)
+    ns.RefreshControls()
+end
+
 local function BuildOptions(parent)
-    local y = Section(parent, L["OPT_CHECKS"], 0)
-    for _, key in ipairs(ns.CHECK_ORDER) do
-        y = Toggle(parent, y, L[ns.CHECK_LABEL[key]],
-            function() return ns.db.checks[key] end,
-            function(v) ns.db.checks[key] = v end)
+    local scroll = CreateFrame("ScrollFrame", nil, parent)
+    scroll:SetAllPoints()
+    scroll:EnableMouseWheel(true)
+    local o = CreateFrame("Frame", nil, scroll)
+    o:SetSize(INNER, 10)
+    scroll:SetScrollChild(o)
+    scroll:SetScript("OnMouseWheel", function(self, delta)
+        local max = math.max(0, o:GetHeight() - self:GetHeight())
+        self:SetVerticalScroll(math.max(0, math.min(max, self:GetVerticalScroll() - delta * 40)))
+    end)
+    ui.optScroll, ui.optChild = scroll, o
+
+    local y = Section(o, L["OPT_CLASS"], 0)
+    local sel = Selector(o, INNER - 4)
+    sel:SetPoint("TOPLEFT", 0, y)
+    y = y - 28
+    local hint = Text(o, "GameFontHighlightSmall", C.muted, INNER - 4)
+    hint:SetPoint("TOPLEFT", 0, y)
+    hint:SetText(L["CHOOSE_HINT"])
+    y = y - 30
+
+    y = Section(o, L["OPT_CHECKS"], y)
+    ui.optChecksY = y
+
+    -- Everything below the check list moves with it.
+    local rest = CreateFrame("Frame", nil, o)
+    rest:SetSize(INNER, 10)
+    ui.optRest = rest
+    ui.restItems, ui.hunterOnly = {}, {}
+    local function Add(widget, height, hunterOnly, right)
+        ui.restItems[#ui.restItems + 1] = { widget = widget, height = height, right = right }
+        if hunterOnly then
+            ui.hunterOnly[#ui.hunterOnly + 1] = widget
+        end
     end
 
-    y = Section(parent, L["OPT_BEHAVIOUR"], y - 6)
-    for _, opt in ipairs({ "aspectContext", "markElite", "sound", "chat", "locked" }) do
-        local label = ({ aspectContext = "OPT_ASPECT_CONTEXT", markElite = "OPT_MARK_ELITE", sound = "OPT_SOUND",
-            chat = "OPT_CHAT", locked = "OPT_LOCK" })[opt]
-        y = Toggle(parent, y, L[label], function() return ns.db[opt] end, function(v) ns.db[opt] = v end)
-    end
-    y = Toggle(parent, y, L["MINIMAP_SHOW"], MinimapShown, SetMinimapShown)
+    local secHolder = CreateFrame("Frame", nil, rest)
+    secHolder:SetSize(INNER, 22)
+    Section(secHolder, L["OPT_BEHAVIOUR"], 0)
+    Add(secHolder, 22)
 
-    y = Stepper(parent, y - 4, L["OPT_VOLUME"], VolumeText, StepVolume, nil, TEST_SOUND)
-    y = Stepper(parent, y, L["OPT_AMMO_LIMIT"], function() return tostring(ns.db.ammoLimit) end,
+    local labels = {
+        aspectContext = "OPT_ASPECT_CONTEXT", markElite = "OPT_MARK_ELITE", groupBuffs = "OPT_GROUP_BUFFS",
+        sound = "OPT_SOUND", chat = "OPT_CHAT", locked = "OPT_LOCK",
+    }
+    for _, opt in ipairs({ "aspectContext", "markElite", "groupBuffs", "sound", "chat", "locked" }) do
+        local _, b = Toggle(rest, 0, L[labels[opt]], function() return ns.db[opt] end, function(v) ns.db[opt] = v end)
+        Add(b, 26, opt == "markElite")
+    end
+    local _, mm = Toggle(rest, 0, L["MINIMAP_SHOW"], MinimapShown, SetMinimapShown)
+    Add(mm, 26)
+
+    local _, vol = Stepper(rest, 0, L["OPT_VOLUME"], VolumeText, StepVolume, nil, TEST_SOUND)
+    Add(vol, 34)
+    local _, ammo = Stepper(rest, 0, L["OPT_AMMO_LIMIT"], function() return tostring(ns.db.ammoLimit) end,
         function(dir) ns.db.ammoLimit = math.min(2000, math.max(50, ns.db.ammoLimit + dir * 50)) end)
-    y = y - 4
+    Add(ammo, 34, true)
 
     local half = (INNER - 8) / 2
-    local test = FlatButton(parent, half, 26, L["OPT_TEST"])
-    test:SetPoint("TOPLEFT", 0, y)
+    local test = FlatButton(rest, half, 26, L["OPT_TEST"])
     test:SetScript("OnClick", function() ns.ForceShow(10) end)
-    local reset = FlatButton(parent, half, 26, L["OPT_RESET"])
-    reset:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, y)
+    local reset = FlatButton(rest, half, 26, L["OPT_RESET"])
     reset:SetScript("OnClick", function()
         ns.ResetPositions()
         ns.Print(L["RESET_DONE"])
     end)
+    Add(test, 32, false, reset)
+
+    LayoutOptions()
 end
+
+----------------------------------------------------------------------
+-- Window
+----------------------------------------------------------------------
 
 local function BuildWindow()
     frame = CreateFrame("Frame", "HunterReadyFrame", UIParent, "BackdropTemplate")
@@ -980,26 +1389,35 @@ local function BuildWindow()
     ui.options:SetPoint("BOTTOMRIGHT", -PAD - 2, PAD + 4)
     BuildOptions(ui.options)
 
-    ui.notHunter = Text(frame, "GameFontHighlight", C.muted, INNER)
-    ui.notHunter:SetPoint("TOPLEFT", PAD + 2, -HEADER - 16)
-    ui.notHunter:SetText(L["NOT_HUNTER"])
+    LayoutTiles()
+    frame:SetScript("OnShow", function()
+        if ns.RedrawFonts then
+            ns.RedrawFonts()
+        end
+        ns.RequestRefresh()
+    end)
+    frame:SetScript("OnHide", CloseMenu)
+end
 
-    frame:SetScript("OnShow", function() ns.RequestRefresh() end)
+-- Class or specialization changed (by hand, talents or login).
+function ns.OnClassChanged()
+    if frame then
+        LayoutTabs()
+        LayoutTiles()
+        LayoutOptions()
+        if frame:IsShown() then
+            ShowTab(ns.db.tab or "status")
+        end
+    end
+    RefreshSelectors()
 end
 
 function ns.UpdateWindow()
+    RefreshSelectors()
     if not frame or not frame:IsShown() then
         return
     end
     ns.RefreshControls()
-
-    local hunter = ns.isHunter
-    ui.notHunter:SetShown(not hunter)
-    if not hunter then
-        ui.status:Hide()
-        ui.pets:Hide()
-        return
-    end
     if ns.db.tab == "pets" then
         ns.UpdatePets()
         return
@@ -1061,9 +1479,18 @@ function ns.RegisterSettings()
 
     local body = CreateFrame("Frame", nil, p)
     body:SetPoint("TOPLEFT", 16, -84)
-    body:SetSize(width, 200)
+    body:SetSize(width, 300)
 
-    local y = Section(body, L["OPT_SOUND_SECTION"], 0)
+    local y = Section(body, L["OPT_CLASS"], 0)
+    local sel = Selector(body, width)
+    sel:SetPoint("TOPLEFT", 0, y)
+    y = y - 30
+    local hint0 = Text(body, "GameFontHighlightSmall", C.muted, width)
+    hint0:SetPoint("TOPLEFT", 0, y)
+    hint0:SetText(L["CHOOSE_HINT"])
+    y = y - 32
+
+    y = Section(body, L["OPT_SOUND_SECTION"], y)
     y = Toggle(body, y, L["OPT_SOUND"], function() return ns.db.sound end, function(v) ns.db.sound = v end, width)
     y = Stepper(body, y, L["OPT_VOLUME"], VolumeText, StepVolume, width, TEST_SOUND)
     y = Toggle(body, y, L["MINIMAP_SHOW"], MinimapShown, SetMinimapShown, width)
@@ -1079,7 +1506,13 @@ function ns.RegisterSettings()
         end
     end)
 
-    p:SetScript("OnShow", function() ns.RefreshControls() end)
+    p:SetScript("OnShow", function()
+        ns.RefreshControls()
+        if ns.RedrawFonts then
+            ns.RedrawFonts()
+        end
+    end)
+    p:SetScript("OnHide", CloseMenu)
 
     local category = Settings.RegisterCanvasLayoutCategory(p, L["TITLE"])
     Settings.RegisterAddOnCategory(category)
@@ -1087,10 +1520,11 @@ function ns.RegisterSettings()
     if ns.SetSettingsCategory then
         ns.SetSettingsCategory(category)
     end
+    ns.RefreshControls()
 end
 
 ----------------------------------------------------------------------
--- Built by Core once we know the character is a Hunter
+-- Built by Core at login
 ----------------------------------------------------------------------
 
 function ns.BuildPanel()

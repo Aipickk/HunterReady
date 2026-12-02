@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.0.0
+
+- Hunter Ready becomes **Battle Ready**: one addon for every class of WoW Forever. Your class and specialization are detected automatically, and you can pick another one by hand in the window and in the game menu (saved per character).
+- Reminders before a fight for each class and specialization: Warrior shout and stance; Paladin aura, Righteous Fury, Blessings on you and your group, Symbols of Kings; Rogue poisons on both weapons and powders; Priest Fortitude, Divine Spirit, Inner Fire, Shadowform, candles; Shaman imbue, shield, totems and Ankh; Mage Intellect, armor, Ice Barrier, mana gem, water, Arcane Powder; Warlock demon, armor, Soul Link, Healthstone, Soulstone, Firestone or Spellstone, Soul Shards; Druid Mark of the Wild, Thorns, form and reagents; a stone or oil on any weapon (optional).
+- One-click fixes for each reminder: cast the buff on the group member who lacks it, use the group version, apply a poison, stone or oil from your bags, summon your demon, create a stone, gem or water, remove Righteous Fury.
+- Group buffs: you and your group members in range are checked (option).
+- WoW Forever changes taken into account: one-hour Blessings, Kings baseline, Divine Spirit at 30, 60-minute Shaman imbues, Water Shield, Firestone and Spellstone as weapon imbues, poisons with stones, new ranks of Trueshot Aura and Aspect of the Beast.
+- Hunters keep everything: same checks, Pets tab, settings and positions. All Hunter Ready settings are kept.
+- New commands `/pret` and `/bready`, and `/pret auto` to detect class and specialization again; `/chasseur` and `/hready` still work.
+- New logo. Texts are drawn again when they change and when a window opens, so they never stay blank.
+
 ## 1.5.3
 
 - Pets tab, French client: the beasts to tame now have their French name ("Ombregriffe", "Flagellant solécaille"). Beasts WoW Forever added since Classic keep their English name for now.
@@ -54,6 +65,21 @@
 ---
 
 # Journal des modifications
+
+## 2.0.0
+
+- Chasseur prêt devient **Prêt au combat** : un seul addon pour toutes les classes de WoW Forever. Ta classe et ta spécialisation sont détectées automatiquement, et tu peux en choisir une autre à la main dans la fenêtre et dans le menu du jeu (enregistré par personnage).
+- Rappels avant le combat pour chaque classe et spécialisation : cri et posture du Guerrier ; aura, Fureur vertueuse, bénédictions sur toi et ton groupe, Symboles des rois du Paladin ; poisons sur les deux armes et poudres du Voleur ; Robustesse, Esprit divin, Feu intérieur, Forme d'Ombre, bougies du Prêtre ; imprégnation, bouclier, totems et Ankh du Chaman ; Intelligence, armure, Barrière de glace, gemme de mana, eau, Poudre des arcanes du Mage ; démon, armure, Lien spirituel, Pierre de soins, Pierre d'âme, Pierre de feu ou de sort, Fragments d'âme du Démoniste ; Marque du fauve, Épines, forme et composants du Druide ; une pierre ou une huile sur toute arme (en option).
+- Corrections en un clic pour chaque rappel : lancer l'amélioration sur le membre du groupe qui ne l'a pas, utiliser la version de groupe, appliquer un poison, une pierre ou une huile de tes sacs, invoquer ton démon, créer une pierre, une gemme ou de l'eau, retirer la Fureur vertueuse.
+- Améliorations de groupe : toi et les membres de ton groupe à portée êtes vérifiés (option).
+- Changements de WoW Forever pris en compte : bénédictions d'une heure, Rois de base, Esprit divin au niveau 30, imprégnations du Chaman de 60 minutes, Bouclier d'eau, Pierre de feu et Pierre de sort comme imprégnations d'arme, poisons avec les pierres, nouveaux rangs de l'Aura de précision et de l'Aspect de la bête.
+- Les Chasseurs gardent tout : mêmes vérifications, onglet Familiers, réglages et positions. Tous les réglages de Chasseur prêt sont repris.
+- Nouvelles commandes `/pret` et `/bready`, et `/pret auto` pour détecter à nouveau la classe et la spécialisation ; `/chasseur` et `/hready` marchent toujours.
+- Nouveau logo. Les textes sont redessinés quand ils changent et à l'ouverture d'une fenêtre, pour ne jamais rester vides.
+
+## 1.5.3
+
+- Onglet Familiers, client français : les bêtes à apprivoiser ont maintenant leur nom français (« Ombregriffe », « Flagellant solécaille »). Les bêtes ajoutées par WoW Forever depuis Classic gardent leur nom anglais pour l'instant.
 
 ## 1.5.2
 

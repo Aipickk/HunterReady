@@ -1,7 +1,8 @@
 local addonName, ns = ...
 
 ----------------------------------------------------------------------
--- Look of the window: "Elven ranger".
+-- Look of the window: "Elven ranger", kept from Hunter Ready and now the
+-- look of Battle Ready for every class.
 --
 -- Colours, the window art (Media\Art: background; Media\Frame: border
 -- and ornaments) and two bundled fonts (SIL Open Font License, see
@@ -46,6 +47,92 @@ local TITLE = {
     GameFontNormal = true, GameFontNormalSmall = true,
 }
 
+-- A font file the game has not loaded yet can leave a FontString blank, and
+-- the game does not draw it again while its text stays the same (seen in the
+-- other Aipickk addons on 1 and 2 December 2026). So both fonts are loaded as
+-- soon as the addon loads, every themed FontString is drawn again after
+-- login and when a window opens, and each text is placed again (font, text
+-- and anchors) whenever it changes.
+local themed = setmetatable({}, { __mode = "k" })
+
+local preload = CreateFrame("Frame", nil, UIParent)
+preload:SetSize(1, 1)
+preload:SetPoint("TOPLEFT", UIParent, "BOTTOMRIGHT", 100, -100)
+preload:SetAlpha(0)
+for _, path in ipairs({ ns.THEME.titleFont, ns.THEME.bodyFont }) do
+    for _, size in ipairs({ 10, 11, 12, 13, 14, 16, 18 }) do
+        local fs = preload:CreateFontString(nil, "OVERLAY")
+        pcall(fs.SetFont, fs, path, size, "")
+        fs:SetText("Aa\195\169\195\160 0123")
+    end
+end
+
+local function Redraw(fs)
+    local font = themed[fs]
+    if not font then
+        return
+    end
+    pcall(fs.SetFont, fs, font[1], font[2] + 1, font[3])
+    pcall(fs.SetFont, fs, font[1], font[2], font[3])
+    local raw = fs.__rawSetText or fs.SetText
+    local text = fs:GetText()
+    if text and text ~= "" then
+        raw(fs, " ")
+        raw(fs, text)
+    end
+    if fs.GetNumPoints and fs.GetPoint and fs.ClearAllPoints then
+        local points = {}
+        for i = 1, fs:GetNumPoints() or 0 do
+            points[#points + 1] = { fs:GetPoint(i) }
+        end
+        if #points > 0 then
+            fs:ClearAllPoints()
+            for _, pt in ipairs(points) do
+                fs:SetPoint(unpack(pt))
+            end
+        end
+    end
+end
+
+-- Redraws one FontString.
+function ns.RedrawText(fs)
+    Redraw(fs)
+end
+
+function ns.RedrawFonts()
+    for fs in pairs(themed) do
+        Redraw(fs)
+    end
+end
+
+local redrawFrame = CreateFrame("Frame")
+redrawFrame:RegisterEvent("PLAYER_LOGIN")
+redrawFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+redrawFrame:SetScript("OnEvent", function()
+    if C_Timer and C_Timer.After then
+        for _, delay in ipairs({ 0.5, 2, 5 }) do
+            C_Timer.After(delay, ns.RedrawFonts)
+        end
+    end
+end)
+
+-- Every themed text is placed again when it changes.
+local function WatchText(fs)
+    if fs.__rawSetText then
+        return
+    end
+    local raw = fs.SetText
+    fs.__rawSetText = raw
+    fs.SetText = function(self, text)
+        local changed = self.__lastText ~= text
+        self.__lastText = text
+        raw(self, text)
+        if changed then
+            Redraw(self)
+        end
+    end
+end
+
 function ns.ThemeFont(fs, template)
     if not (fs and fs.GetFont and fs.SetFont) then
         return
@@ -58,11 +145,15 @@ function ns.ThemeFont(fs, template)
     local isTitle = TITLE[template]
     local path = isTitle and theme.titleFont or theme.bodyFont
     local scale = isTitle and theme.titleScale or theme.bodyScale
-    local ok, done = pcall(fs.SetFont, fs, path, math.floor(size * scale + 0.5), flags or "")
+    local newSize = math.floor(size * scale + 0.5)
+    local ok, done = pcall(fs.SetFont, fs, path, newSize, flags or "")
     if not ok or done == false then
         if template then
             fs:SetFontObject(template)
         end
+    else
+        themed[fs] = { path, newSize, flags or "" }
+        WatchText(fs)
     end
 end
 
