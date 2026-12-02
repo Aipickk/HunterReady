@@ -1,6 +1,6 @@
 # Battle Ready
 
-**For World of Warcraft: Forever.** Out of combat, Battle Ready checks what your character needs before a pull, for every class and specialization, and shows a small reminder with one-click fixes. It used to be Hunter Ready: Hunters keep everything they had.
+**For World of Warcraft: Forever.** Out of combat, Battle Ready checks what your character needs before a pull, for every class and specialization, and shows a small reminder with one-click fixes. It used to be Hunter Ready: Hunters keep everything they had. On CurseForge, the project is called **Battle Ready Forever**.
 
 ## Class and specialization
 
@@ -88,7 +88,7 @@ MIT. Made by Aipickk.
 
 # Prêt au combat
 
-**Pour World of Warcraft: Forever.** Hors combat, Prêt au combat vérifie ce dont ton personnage a besoin avant d'engager un combat, pour toutes les classes et toutes les spécialisations, et affiche un petit rappel avec des corrections en un clic. C'était Chasseur prêt : les Chasseurs gardent tout ce qu'ils avaient.
+**Pour World of Warcraft: Forever.** Hors combat, Prêt au combat vérifie ce dont ton personnage a besoin avant d'engager un combat, pour toutes les classes et toutes les spécialisations, et affiche un petit rappel avec des corrections en un clic. C'était Chasseur prêt : les Chasseurs gardent tout ce qu'ils avaient. Sur CurseForge, le projet s'appelle **Battle Ready Forever**.
 
 ## Classe et spécialisation
 
