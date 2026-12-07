@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1
+
+- Hunter, Pets tab: Lone Wolf now says 15% more damage without a pet (was 20%), after the WoW Forever class hotfixes of December 2026.
+
 ## 2.0.0
 
 - Hunter Ready becomes **Battle Ready**: one addon for every class of WoW Forever. Your class and specialization are detected automatically, and you can pick another one by hand in the window and in the game menu (saved per character).
@@ -65,6 +69,10 @@
 ---
 
 # Journal des modifications
+
+## 2.0.1
+
+- Chasseur, onglet Familiers : Loup solitaire indique maintenant 15 % de dégâts en plus sans familier (au lieu de 20 %), après les correctifs de classe de WoW Forever de décembre 2026.
 
 ## 2.0.0
 
