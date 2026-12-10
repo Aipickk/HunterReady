@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.2
+
+- Fix: the first time you opened the window after logging in, some of its texts could stay empty until a /reload. The window's fonts now load as soon as you log in, and its texts are written again once the fonts are ready.
+
 ## 2.0.1
 
 - Hunter, Pets tab: Lone Wolf now says 15% more damage without a pet (was 20%), after the WoW Forever class hotfixes of December 2026.
