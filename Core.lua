@@ -1754,7 +1754,11 @@ function ns.RequestRefresh()
         return
     end
     pending = true
-    C_Timer.After(0.15, ns.Refresh)
+    -- A closure, not ns.Refresh itself: C_Timer.After refuses a hooked
+    -- function (2.0.2 to 2.0.3 bug: the refresh stopped for good).
+    C_Timer.After(0.15, function()
+        ns.Refresh()
+    end)
 end
 
 -- Shows the reminder for a few seconds, even when everything is fine.

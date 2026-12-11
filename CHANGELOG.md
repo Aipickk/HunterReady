@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.4
+
+- Fix: since 2.0.2, the reminder stopped refreshing after its first update. It could stay on screen outside combat (for example on "Ready to fight" after a check) and no longer followed your buffs live. It refreshes again every 2 seconds and only shows when something is missing or a buff has less than 3 minutes left.
+- The window's texts are now redrawn every time a window opens, instead of at most 20 times per session.
+
 ## 2.0.3
 
 - Fix: some texts of the window still stayed empty the first time it opened after launching the game. The window now switches its texts to the game's font for an instant and back to its own font, which makes the game draw them (tested in game).
@@ -77,6 +82,19 @@
 ---
 
 # Journal des modifications
+
+## 2.0.4
+
+- Correction : depuis la 2.0.2, le rappel ne se mettait plus à jour après son premier affichage. Il pouvait rester à l'écran hors combat (par exemple sur « Prêt à combattre » après une vérification) et ne suivait plus tes améliorations en direct. Il se met de nouveau à jour toutes les 2 secondes et ne s'affiche que s'il manque quelque chose ou qu'il reste moins de 3 minutes à une amélioration.
+- Les textes de la fenêtre sont maintenant redessinés à chaque ouverture d'une fenêtre, au lieu de 20 fois au plus par session.
+
+## 2.0.3
+
+- Correction : certains textes de la fenêtre restaient encore vides à la première ouverture après le lancement du jeu. La fenêtre passe un instant ses textes sur la police du jeu puis revient à sa propre police, ce qui oblige le jeu à les dessiner (testé en jeu).
+
+## 2.0.2
+
+- Correction : à la première ouverture de la fenêtre après la connexion, certains textes pouvaient rester vides jusqu'à un /reload. Les polices se chargent maintenant dès la connexion, et les textes sont réécrits une fois les polices prêtes.
 
 ## 2.0.1
 

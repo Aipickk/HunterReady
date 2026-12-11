@@ -4,7 +4,7 @@
 ## Notes: Out of combat, shows what your character is missing before a fight (buffs, auras, forms, poisons, imbues, pet, stones, reagents) for every class and specialization, and fixes it in one click.
 ## Notes-frFR: Hors combat, montre ce qui manque à ton personnage avant un combat (améliorations, auras, formes, poisons, imprégnations, familier, pierres, composants) pour toutes les classes et spécialisations, et le corrige en un clic.
 ## Author: Aipickk
-## Version: 2.0.3
+## Version: 2.0.4
 ## Category: Class
 ## Category-frFR: Classe
 ## IconTexture: Interface\AddOns\HunterReady\Media\Logo
